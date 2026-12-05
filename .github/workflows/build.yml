@@ -1,0 +1,77 @@
+name: Build TomatoBar
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Xcode toolchain
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -showsdks | grep macosx
+
+      - name: Build arm64 app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project TomatoBar.xcodeproj \
+            -scheme TomatoBar \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath build \
+            MARKETING_VERSION=4.1 \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="-" \
+            DEVELOPMENT_TEAM="" \
+            ARCHS=arm64 \
+            build
+
+      - name: Sign and verify app
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release/TomatoBar.app"
+          HELPER="$APP/Contents/Library/LoginItems/LaunchAtLoginHelper.app"
+          test -d "$APP"
+          xattr -cr "$APP"
+          if [[ -d "$HELPER" ]]; then
+            codesign --force --sign - --timestamp=none "$HELPER"
+          fi
+          codesign --force --sign - --timestamp=none \
+            --entitlements TomatoBar/TomatoBar.entitlements "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+      - name: Package app
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release/TomatoBar.app"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "TomatoBar-4.1-arm64.zip"
+          shasum -a 256 "TomatoBar-4.1-arm64.zip" | tee "TomatoBar-4.1-arm64.zip.sha256"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TomatoBar-4.1-arm64
+          path: |
+            TomatoBar-4.1-arm64.zip
+            TomatoBar-4.1-arm64.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
