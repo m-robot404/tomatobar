@@ -75,4 +75,4 @@ open 'tomatobar://hide'
 - The timer app and modern macOS interface are based on [xianlihuang/TomatoBar](https://github.com/xianlihuang/TomatoBar), which builds on the original TomatoBar by [Ilya Voronin](https://github.com/ivoronin/TomatoBar).
 - The persistent history and daily/weekly statistics implementation is based on [MarcRibera/TomatoBar-Stats](https://github.com/MarcRibera/TomatoBar-Stats).
 
-Distributed under the MIT License. The original copyright and license notice is retained in [LICENSE](LICENSE).
+The timer sounds are credited by the upstream project to buddhabeats. Distributed under the MIT License; the original copyright and license notice is retained in [LICENSE](LICENSE).
