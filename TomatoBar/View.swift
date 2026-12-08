@@ -125,7 +125,7 @@ struct TBPopoverView: View {
         case .idle:
             return String.localizedStringWithFormat(
                 L("TBPopoverView.idle.subtitle"),
-                timer.workIntervalLength
+                Int64(timer.workIntervalLength)
             )
         case .work:
             return String.localizedStringWithFormat(
@@ -390,7 +390,10 @@ struct TBPopoverView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: activeTab == .stats ? 224 : Self.contentHeight)
+        .frame(
+            height: activeTab == .stats ? 224
+                : (activeTab == .intervals ? 202 : Self.contentHeight)
+        )
     }
 
     // MARK: Footer
@@ -480,7 +483,7 @@ private struct IntervalsView: View {
                 title: L("IntervalsView.workIntervalLength.label"),
                 value: $timer.workIntervalLength,
                 range: TBTimer.workIntervalRange,
-                suffix: L("IntervalsView.min")
+                unit: L("IntervalsView.minuteUnit")
             )
             RowDivider()
             IntervalRow(
@@ -488,7 +491,7 @@ private struct IntervalsView: View {
                 title: L("IntervalsView.shortRestIntervalLength.label"),
                 value: $timer.shortRestIntervalLength,
                 range: TBTimer.shortRestIntervalRange,
-                suffix: L("IntervalsView.min")
+                unit: L("IntervalsView.minuteUnit")
             )
             RowDivider()
             IntervalRow(
@@ -496,7 +499,7 @@ private struct IntervalsView: View {
                 title: L("IntervalsView.longRestIntervalLength.label"),
                 value: $timer.longRestIntervalLength,
                 range: TBTimer.longRestIntervalRange,
-                suffix: L("IntervalsView.min")
+                unit: L("IntervalsView.minuteUnit")
             )
             RowDivider()
             IntervalRow(
@@ -504,10 +507,38 @@ private struct IntervalsView: View {
                 title: L("IntervalsView.workIntervalsInSet.label"),
                 value: $timer.workIntervalsInSet,
                 range: TBTimer.workIntervalsInSetRange,
-                suffix: nil
+                unit: nil
             )
+            RowDivider()
+            quickStartRow
         }
         .tbContentCard()
+    }
+
+    private var quickStartRow: some View {
+        HStack(spacing: 6) {
+            Text(L("IntervalsView.quickStart.label"))
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+
+            Spacer(minLength: 2)
+
+            ForEach([30, 45, 90], id: \.self) { minutes in
+                Button {
+                    timer.startFocus(minutes: minutes)
+                } label: {
+                    Text("\(minutes) \(L("IntervalsView.minuteUnit"))")
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .fixedSize()
+                }
+                .buttonStyle(.glass)
+                .controlSize(.small)
+                .tint(TBPalette.focus)
+                .disabled(timer.phase != .idle)
+                .accessibilityHint(Text(L("TBPopoverView.start.hint")))
+            }
+        }
+        .frame(height: 38)
     }
 }
 
@@ -516,13 +547,13 @@ private struct IntervalRow: View {
     let title: String
     @Binding var value: Int
     let range: ClosedRange<Int>
-    let suffix: String?
+    let unit: String?
 
-    private var valueText: String {
-        guard let suffix else {
-            return "\(value)"
-        }
-        return String.localizedStringWithFormat(suffix, value)
+    private var boundedValue: Binding<Int> {
+        Binding(
+            get: { value },
+            set: { value = min(max($0, range.lowerBound), range.upperBound) }
+        )
     }
 
     var body: some View {
@@ -536,14 +567,23 @@ private struct IntervalRow: View {
                 .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
 
-            Text(valueText)
+            TextField("", value: boundedValue, format: .number.grouping(.never))
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.trailing)
+                .textFieldStyle(.plain)
+                .frame(width: 48)
+                .accessibilityLabel(Text(title))
 
-            Stepper("", value: $value, in: range)
+            if let unit {
+                Text(unit)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+
+            Stepper("", value: boundedValue, in: range)
                 .labelsHidden()
                 .controlSize(.small)
                 .accessibilityLabel(Text(title))
