@@ -133,13 +133,15 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
 
             do {
+                let workbook = try self.exportWorkbookData()
+                try self.writeWorkbook(workbook, to: destination)
                 let bookmark = try destination.bookmarkData(
                     options: .withSecurityScope,
                     includingResourceValuesForKeys: nil,
                     relativeTo: nil
                 )
                 UserDefaults.standard.set(bookmark, forKey: Self.exportBookmarkKey)
-                self.writeAutomaticExport(to: destination, refreshBookmark: false)
+                self.hasShownExportFailure = false
             } catch {
                 UserDefaults.standard.removeObject(forKey: Self.exportBookmarkKey)
                 self.showExportError(error.localizedDescription)
@@ -178,7 +180,7 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         do {
             let workbook = try exportWorkbookData()
-            try workbook.write(to: destination, options: .atomic)
+            try writeWorkbook(workbook, to: destination)
             hasShownExportFailure = false
 
             if refreshBookmark {
@@ -193,6 +195,19 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             guard !hasShownExportFailure else { return }
             hasShownExportFailure = true
             showExportError(error.localizedDescription)
+        }
+    }
+
+    private func writeWorkbook(_ workbook: Data, to destination: URL) throws {
+        if FileManager.default.fileExists(atPath: destination.path) {
+            let handle = try FileHandle(forWritingTo: destination)
+            defer { try? handle.close() }
+            try handle.truncate(atOffset: 0)
+            try handle.write(contentsOf: workbook)
+            try handle.synchronize()
+        } else {
+            // Create the file at the user-selected location on first launch.
+            try workbook.write(to: destination)
         }
     }
 
