@@ -1,3 +1,5 @@
+"IntervalsView.minuteUnit" = "分钟";
+"IntervalsView.quickStart.label" = "快速开始";
 "IntervalsView.min" = "%d 分";
 "IntervalsView.workIntervalLength.label" = "专注时长:";
 "IntervalsView.shortRestIntervalLength.label" = "小憩时长:";
@@ -16,7 +18,7 @@
 "TBPopoverView.phase.work" = "专注";
 "TBPopoverView.phase.shortRest" = "小憩";
 "TBPopoverView.phase.longRest" = "长休息";
-"TBPopoverView.idle.subtitle" = "%d 分钟专注";
+"TBPopoverView.idle.subtitle" = "%lld 分钟专注";
 "TBPopoverView.session" = "第 %1$d 轮 / 共 %2$d 轮";
 "TBPopoverView.rest.subtitle" = "接下来：专注";
 "TBPopoverView.rest.long.subtitle" = "一组已完成";
