@@ -224,8 +224,8 @@ enum TBStatsXLSXExporter {
         var tags = Set<String>()
 
         for interval in intervals where interval.kind == .work && interval.end > interval.start {
-            let tag = (interval.tag?.trimmingCharacters(in: .whitespacesAndNewlines))
-                .flatMap { $0.isEmpty ? nil : $0 } ?? "Untagged"
+            let cleanedTag = interval.tag?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let tag = cleanedTag?.isEmpty == false ? cleanedTag! : "Untagged"
             tags.insert(tag)
 
             var cursor = interval.start
