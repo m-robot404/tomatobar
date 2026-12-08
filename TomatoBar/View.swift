@@ -108,6 +108,9 @@ struct TBPopoverView: View {
     }
 
     private var phaseTitle: String {
+        if timer.isPaused {
+            return L("TBPopoverView.phase.paused")
+        }
         switch timer.phase {
         case .idle:
             return L("TBPopoverView.phase.idle")
@@ -121,6 +124,9 @@ struct TBPopoverView: View {
     }
 
     private var dialSubtitle: String {
+        if timer.isPaused {
+            return L("TBPopoverView.phase.paused.subtitle")
+        }
         switch timer.phase {
         case .idle:
             return String.localizedStringWithFormat(
@@ -311,13 +317,23 @@ struct TBPopoverView: View {
                     .accessibilityHint(Text(L("TBPopoverView.start.hint")))
 
                 case .work:
-                    Button(action: startStop) {
-                        Label(L("TBPopoverView.stop.label"), systemImage: "stop.fill")
-                            .frame(maxWidth: .infinity)
+                    Button(action: timer.togglePause) {
+                        Label(
+                            L(timer.isPaused ? "TBPopoverView.resume.label" : "TBPopoverView.pause.label"),
+                            systemImage: timer.isPaused ? "play.fill" : "pause.fill"
+                        )
+                        .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glassProminent)
                     .tint(TBPalette.focus)
                     .keyboardShortcut(.defaultAction)
+
+                    Button(action: startStop) {
+                        Image(systemName: "stop.fill")
+                            .frame(width: 18)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel(Text(L("TBPopoverView.stop.label")))
 
                 case .rest:
                     Button(action: skipRest) {
@@ -327,6 +343,15 @@ struct TBPopoverView: View {
                     .buttonStyle(.glassProminent)
                     .tint(TBPalette.rest)
                     .keyboardShortcut(.defaultAction)
+
+                    Button(action: timer.togglePause) {
+                        Image(systemName: timer.isPaused ? "play.fill" : "pause.fill")
+                            .frame(width: 18)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel(Text(L(
+                        timer.isPaused ? "TBPopoverView.resume.label" : "TBPopoverView.pause.label"
+                    )))
 
                     Button(action: startStop) {
                         Image(systemName: "stop.fill")
