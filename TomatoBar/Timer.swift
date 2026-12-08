@@ -218,8 +218,14 @@ final class TBTimer: NSObject, ObservableObject {
     func togglePause() {
         guard phase != .idle else { return }
         if isPaused {
+            guard timeLeft > 0 else { return }
             stateMachine <-! .resume
         } else {
+            guard let finishTime else { return }
+            guard finishTime.timeIntervalSinceNow > 0 else {
+                onTimerTick()
+                return
+            }
             stateMachine <-! .pause
         }
     }
