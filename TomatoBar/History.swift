@@ -8,6 +8,7 @@ struct TBRecordedInterval {
     let kind: Kind
     let start: Date
     let end: Date
+    let tag: String?
     var duration: TimeInterval { end.timeIntervalSince(start) }
 }
 
@@ -23,22 +24,23 @@ enum TBHistory {
         let event: String?
         let fromState: String?
         let toState: String?
+        let tag: String?
     }
 
-    static func read(from url: URL) throws -> TBHistorySnapshot {
+    static func read(from url: URL, includeOpenInterval: Bool = false) throws -> TBHistorySnapshot {
         do {
-            return parse(try Data(contentsOf: url))
+            return parse(try Data(contentsOf: url), includeOpenInterval: includeOpenInterval)
         } catch CocoaError.fileReadNoSuchFile {
             return TBHistorySnapshot(intervals: [], damagedLines: [])
         }
     }
 
-    static func parse(_ data: Data) -> TBHistorySnapshot {
+    static func parse(_ data: Data, includeOpenInterval: Bool = false) -> TBHistorySnapshot {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         var intervals: [TBRecordedInterval] = []
         var damaged: [Int] = []
-        var open: (kind: TBRecordedInterval.Kind, start: Date)?
+        var open: (kind: TBRecordedInterval.Kind, start: Date, tag: String?)?
         let validTransitions = [
             "idle:work": ["startStop"],
             "work:rest": ["timerFired", "skipWork"],
@@ -64,6 +66,21 @@ enum TBHistory {
                 open = nil
                 continue
             }
+            if event.type == "tag" {
+                guard let current = open,
+                      current.kind == .work,
+                      event.timestamp >= current.start
+                else {
+                    damaged.append(index + 1)
+                    open = nil
+                    continue
+                }
+                intervals.append(TBRecordedInterval(kind: current.kind,
+                                                    start: current.start, end: event.timestamp,
+                                                    tag: current.tag))
+                open = (.work, event.timestamp, event.tag)
+                continue
+            }
             guard event.type == "transition",
                   let action = event.event,
                   let from = event.fromState, let to = event.toState,
@@ -75,12 +92,23 @@ enum TBHistory {
             if let current = open {
                 if current.kind.rawValue == from, event.timestamp >= current.start {
                     intervals.append(TBRecordedInterval(kind: current.kind,
-                                                        start: current.start, end: event.timestamp))
+                                                        start: current.start, end: event.timestamp,
+                                                        tag: current.tag))
                 } else {
                     damaged.append(index + 1)
                 }
             }
-            open = TBRecordedInterval.Kind(rawValue: to).map { ($0, event.timestamp) }
+            open = TBRecordedInterval.Kind(rawValue: to).map {
+                ($0, event.timestamp, to == "work" ? event.tag : nil)
+            }
+        }
+        if includeOpenInterval, let current = open {
+            let end = Date()
+            if end > current.start {
+                intervals.append(TBRecordedInterval(kind: current.kind,
+                                                    start: current.start, end: end,
+                                                    tag: current.tag))
+            }
         }
         return TBHistorySnapshot(intervals: intervals, damagedLines: damaged)
     }
