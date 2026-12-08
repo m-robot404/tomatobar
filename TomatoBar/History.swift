@@ -43,15 +43,16 @@ enum TBHistory {
         var open: (kind: TBRecordedInterval.Kind, start: Date, tag: String?)?
         let validTransitions = [
             "idle:work": ["startStop"],
+            "idle:rest": ["startShortBreak", "startLongBreak"],
             "work:rest": ["timerFired", "skipWork"],
             "work:idle": ["startStop"],
             "rest:work": ["timerFired", "skipRest"],
-            "rest:idle": ["timerFired", "startStop"],
+            "rest:idle": ["timerFired", "startStop", "skipRest"],
             "work:paused": ["pause"],
             "rest:paused": ["pause"],
             "paused:work": ["resume", "skipRest"],
             "paused:rest": ["resume"],
-            "paused:idle": ["discardPause"],
+            "paused:idle": ["discardPause", "skipRest"],
         ]
         let lines = data.split(separator: 10, omittingEmptySubsequences: false)
         for (index, line) in lines.enumerated() {
