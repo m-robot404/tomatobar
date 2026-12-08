@@ -15,6 +15,10 @@
 "SoundsView.isDingEnabled.label" = "Ding";
 "SoundsView.isTickingEnabled.label" = "Ticking";
 "TBPopoverView.phase.idle" = "Ready";
+"TBPopoverView.phase.paused" = "Paused";
+"TBPopoverView.phase.paused.subtitle" = "Timer paused";
+"TBPopoverView.pause.label" = "Pause";
+"TBPopoverView.resume.label" = "Resume";
 "TBPopoverView.phase.work" = "Focus";
 "TBPopoverView.phase.shortRest" = "Short break";
 "TBPopoverView.phase.longRest" = "Long break";
