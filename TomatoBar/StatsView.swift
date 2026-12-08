@@ -3,6 +3,7 @@ import SwiftUI
 struct TBStatsView: View {
     @ObservedObject var model: TBStatsPanelModel
     let retry: () -> Void
+    let export: () -> Void
 
     private let weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
     private let focusColor = Color(NSColor.systemRed)
@@ -88,6 +89,14 @@ struct TBStatsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             weekArrow("chevron.right", label: "Next week", offset: 1)
                 .disabled(!model.selection.canGoForward)
+
+            Button(action: export) {
+                Image(systemName: "square.and.arrow.up")
+                    .frame(width: 18, height: 18)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(NSLocalizedString("StatsView.export.label", comment: "Export focus log")))
+            .help(NSLocalizedString("StatsView.export.label", comment: "Export focus log"))
         }
     }
 

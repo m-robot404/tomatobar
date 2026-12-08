@@ -1,3 +1,5 @@
+"IntervalsView.minuteUnit" = "분";
+"IntervalsView.quickStart.label" = "빠른 시작";
 "IntervalsView.min" = "%d 분";
 "IntervalsView.workIntervalLength.label" = "집중 시간:";
 "IntervalsView.shortRestIntervalLength.label" = "짧은 휴식:";
@@ -13,10 +15,14 @@
 "SoundsView.isDingEnabled.label" = "Ding";
 "SoundsView.isTickingEnabled.label" = "Ticking";
 "TBPopoverView.phase.idle" = "준비됨";
+"TBPopoverView.phase.paused" = "일시 정지";
+"TBPopoverView.phase.paused.subtitle" = "타이머 일시 정지됨";
+"TBPopoverView.pause.label" = "일시 정지";
+"TBPopoverView.resume.label" = "재개";
 "TBPopoverView.phase.work" = "집중";
 "TBPopoverView.phase.shortRest" = "짧은 휴식";
 "TBPopoverView.phase.longRest" = "긴 휴식";
-"TBPopoverView.idle.subtitle" = "%d분 집중";
+"TBPopoverView.idle.subtitle" = "%lld분 집중";
 "TBPopoverView.session" = "세션 %1$d / %2$d";
 "TBPopoverView.rest.subtitle" = "다음: 집중";
 "TBPopoverView.rest.long.subtitle" = "한 세트 완료";
@@ -30,10 +36,27 @@
 "TBPopoverView.sounds.label" = "사운드";
 "TBPopoverView.about.label" = "앱 정보";
 "TBPopoverView.quit.label" = "종료";
-"TBTimer.onRestStart.title" = "시간 종료";
-"TBTimer.onRestStart.short.body" = "짧은 휴식을 취할 시간입니다!";
-"TBTimer.onRestStart.long.body" = "긴 휴식을 취할 시간입니다!";
+"TBTimer.onRestStart.title" = "집중 시간이 끝났어요";
+"TBTimer.onRestStart.short.body" = "수고했어요. 다음 집중 세션 전에 물을 마시고 어깨를 스트레칭하세요.";
+"TBTimer.onRestStart.long.body" = "집중 세트를 완료했어요. 물을 채우고 일어나 몸을 충분히 스트레칭하세요.";
 "TBTimer.onRestStart.skip.title" = "건너뛰기";
 "TBTimer.onRestFinish.title" = "휴식 시간 종료";
 "TBTimer.onRestFinish.body" = "다시 작업을 시작하세요!";
 "TBPopoverView.stats.label" = "통계";
+
+"TBPopoverView.tag.none" = "태그 없음";
+"TBPopoverView.tag.manage" = "태그 관리…";
+"TBPopoverView.tag.select" = "집중 태그 선택";
+"SettingsView.focusTags.label" = "집중 태그";
+"SettingsView.focusTags.placeholder" = "새 태그";
+"SettingsView.focusTags.add" = "집중 태그 추가";
+"SettingsView.focusTags.empty" = "집중 세션을 구분할 태그를 추가하세요.";
+"SettingsView.focusTags.remove" = "%@ 태그 삭제";
+"StatsView.export.label" = "집중 기록 내보내기";
+"Export.error.title" = "집중 기록을 내보낼 수 없습니다";
+"Export.error.noLog" = "집중 기록 로그를 사용할 수 없습니다.";
+
+"IntervalsView.quickStartBreak.label" = "빠른 휴식";
+"IntervalsView.quickStartBreak.short" = "짧게";
+"IntervalsView.quickStartBreak.long" = "길게";
+"IntervalsView.quickStartBreak.hint" = "설정된 시간으로 휴식을 시작합니다";

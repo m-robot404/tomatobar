@@ -1,3 +1,5 @@
+"IntervalsView.minuteUnit" = "min";
+"IntervalsView.quickStart.label" = "Quick start";
 "IntervalsView.min" = "%d min";
 "IntervalsView.workIntervalLength.label" = "Focus interval:";
 "IntervalsView.shortRestIntervalLength.label" = "Short break:";
@@ -13,10 +15,14 @@
 "SoundsView.isDingEnabled.label" = "Ding";
 "SoundsView.isTickingEnabled.label" = "Ticking";
 "TBPopoverView.phase.idle" = "Ready";
+"TBPopoverView.phase.paused" = "Paused";
+"TBPopoverView.phase.paused.subtitle" = "Timer paused";
+"TBPopoverView.pause.label" = "Pause";
+"TBPopoverView.resume.label" = "Resume";
 "TBPopoverView.phase.work" = "Focus";
 "TBPopoverView.phase.shortRest" = "Short break";
 "TBPopoverView.phase.longRest" = "Long break";
-"TBPopoverView.idle.subtitle" = "%d min focus";
+"TBPopoverView.idle.subtitle" = "%lld min focus";
 "TBPopoverView.session" = "Session %1$d of %2$d";
 "TBPopoverView.rest.subtitle" = "Next up: focus";
 "TBPopoverView.rest.long.subtitle" = "Set complete";
@@ -30,10 +36,27 @@
 "TBPopoverView.sounds.label" = "Sounds";
 "TBPopoverView.about.label" = "About";
 "TBPopoverView.quit.label" = "Quit";
-"TBTimer.onRestStart.title" = "Time's up";
-"TBTimer.onRestStart.short.body" = "It's time for a short break!";
-"TBTimer.onRestStart.long.body" = "It's time for a long break!";
+"TBTimer.onRestStart.title" = "Focus interval complete";
+"TBTimer.onRestStart.short.body" = "Nice work. Take a short break, drink some water, and stretch your shoulders.";
+"TBTimer.onRestStart.long.body" = "Focus set complete. Refill your water, stand up, and give your body a proper stretch.";
 "TBTimer.onRestStart.skip.title" = "Skip";
 "TBTimer.onRestFinish.title" = "Break is over";
 "TBTimer.onRestFinish.body" = "Keep up the good work!";
 "TBPopoverView.stats.label" = "Stats";
+
+"TBPopoverView.tag.none" = "No tag";
+"TBPopoverView.tag.manage" = "Manage tags…";
+"TBPopoverView.tag.select" = "Select focus tag";
+"SettingsView.focusTags.label" = "Focus tags";
+"SettingsView.focusTags.placeholder" = "New tag";
+"SettingsView.focusTags.add" = "Add focus tag";
+"SettingsView.focusTags.empty" = "Add a tag to organize focus sessions.";
+"SettingsView.focusTags.remove" = "Remove %@ tag";
+"StatsView.export.label" = "Export focus log";
+"Export.error.title" = "Could not export focus log";
+"Export.error.noLog" = "The focus history log is unavailable.";
+
+"IntervalsView.quickStartBreak.label" = "Quick break";
+"IntervalsView.quickStartBreak.short" = "Short";
+"IntervalsView.quickStartBreak.long" = "Long";
+"IntervalsView.quickStartBreak.hint" = "Start a break using its configured duration";

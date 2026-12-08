@@ -1,3 +1,5 @@
+"IntervalsView.minuteUnit" = "分钟";
+"IntervalsView.quickStart.label" = "快速开始";
 "IntervalsView.min" = "%d 分";
 "IntervalsView.workIntervalLength.label" = "专注时长:";
 "IntervalsView.shortRestIntervalLength.label" = "小憩时长:";
@@ -13,10 +15,14 @@
 "SoundsView.isDingEnabled.label" = "叮";
 "SoundsView.isTickingEnabled.label" = "滴答声";
 "TBPopoverView.phase.idle" = "准备就绪";
+"TBPopoverView.phase.paused" = "已暂停";
+"TBPopoverView.phase.paused.subtitle" = "计时器已暂停";
+"TBPopoverView.pause.label" = "暂停";
+"TBPopoverView.resume.label" = "继续";
 "TBPopoverView.phase.work" = "专注";
 "TBPopoverView.phase.shortRest" = "小憩";
 "TBPopoverView.phase.longRest" = "长休息";
-"TBPopoverView.idle.subtitle" = "%d 分钟专注";
+"TBPopoverView.idle.subtitle" = "%lld 分钟专注";
 "TBPopoverView.session" = "第 %1$d 轮 / 共 %2$d 轮";
 "TBPopoverView.rest.subtitle" = "接下来：专注";
 "TBPopoverView.rest.long.subtitle" = "一组已完成";
@@ -30,10 +36,27 @@
 "TBPopoverView.sounds.label" = "声音";
 "TBPopoverView.about.label" = "关于";
 "TBPopoverView.quit.label" = "退出";
-"TBTimer.onRestStart.title" = "时间到";
-"TBTimer.onRestStart.short.body" = "该休息一下了！";
-"TBTimer.onRestStart.long.body" = "该好好休息一下了！";
+"TBTimer.onRestStart.title" = "专注时段结束";
+"TBTimer.onRestStart.short.body" = "做得好！下一轮专注前，喝点水并伸展一下肩膀。";
+"TBTimer.onRestStart.long.body" = "完成了一组专注。补充水分，起身活动并好好伸展一下。";
 "TBTimer.onRestStart.skip.title" = "跳过";
 "TBTimer.onRestFinish.title" = "休息结束";
 "TBTimer.onRestFinish.body" = "继续加油！";
 "TBPopoverView.stats.label" = "统计";
+
+"TBPopoverView.tag.none" = "无标签";
+"TBPopoverView.tag.manage" = "管理标签…";
+"TBPopoverView.tag.select" = "选择专注标签";
+"SettingsView.focusTags.label" = "专注标签";
+"SettingsView.focusTags.placeholder" = "新标签";
+"SettingsView.focusTags.add" = "添加专注标签";
+"SettingsView.focusTags.empty" = "添加标签以整理专注时段。";
+"SettingsView.focusTags.remove" = "移除 %@ 标签";
+"StatsView.export.label" = "导出专注记录";
+"Export.error.title" = "无法导出专注记录";
+"Export.error.noLog" = "专注历史记录不可用。";
+
+"IntervalsView.quickStartBreak.label" = "快速休息";
+"IntervalsView.quickStartBreak.short" = "短休";
+"IntervalsView.quickStartBreak.long" = "长休";
+"IntervalsView.quickStartBreak.hint" = "按已设置的时长开始休息";

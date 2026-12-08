@@ -211,6 +211,259 @@ struct TBStatsFormat {
     }
 }
 
+
+enum TBStatsXLSXExporter {
+    private static let english = Locale(identifier: "en_US_POSIX")
+
+    /// Builds a minimal Open XML workbook containing a daily focus summary and tag breakdown.
+    static func xlsx(intervals: [TBRecordedInterval], timeZone: TimeZone = .current) -> Data {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = timeZone
+
+        var dailyTotals: [Date: [String: TimeInterval]] = [:]
+        var tags = Set<String>()
+
+        for interval in intervals where interval.kind == .work && interval.end > interval.start {
+            let cleanedTag = interval.tag?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let tag: String
+            if let cleanedTag, !cleanedTag.isEmpty {
+                tag = cleanedTag
+            } else {
+                tag = "Untagged"
+            }
+            tags.insert(tag)
+
+            var cursor = interval.start
+            while cursor < interval.end, let day = calendar.dateInterval(of: .day, for: cursor) {
+                let end = min(day.end, interval.end)
+                guard end > cursor else { break }
+                dailyTotals[day.start, default: [:]][tag, default: 0] += end.timeIntervalSince(cursor)
+                cursor = end
+            }
+        }
+
+        let orderedTags = tags.sorted {
+            $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
+        }
+        let headers = ["Date", "Total Focus (minutes)"] + orderedTags.map {
+            "Tag: \($0) (minutes)"
+        }
+        var sheetRows = [String]()
+        let lastColumn = columnName(headers.count - 1)
+        let today = calendar.startOfDay(for: Date())
+        let firstDate = dailyTotals.keys.min() ?? today
+        let lastDate = max(today, dailyTotals.keys.max() ?? today)
+        var reportDates = [Date]()
+        var dateCursor = firstDate
+        while dateCursor <= lastDate {
+            reportDates.append(dateCursor)
+            guard let nextDate = calendar.date(byAdding: .day, value: 1, to: dateCursor) else {
+                break
+            }
+            dateCursor = nextDate
+        }
+        let lastRow = reportDates.count + 1
+
+        var headerRow = "<row r=\"1\">"
+        for (column, title) in headers.enumerated() {
+            headerRow += inlineStringCell(reference: cellReference(column: column, row: 1), value: title)
+        }
+        headerRow += "</row>"
+        sheetRows.append(headerRow)
+
+        let formatter = DateFormatter()
+        formatter.locale = english
+        formatter.calendar = calendar
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+
+        for (offset, date) in reportDates.enumerated() {
+            let rowNumber = offset + 2
+            let values = dailyTotals[date, default: [:]]
+            let totalSeconds = values.values.reduce(0, +)
+            var row = "<row r=\"\(rowNumber)\">"
+            row += inlineStringCell(
+                reference: cellReference(column: 0, row: rowNumber),
+                value: formatter.string(from: date)
+            )
+            row += numericCell(
+                reference: cellReference(column: 1, row: rowNumber),
+                value: decimalMinutes(totalSeconds)
+            )
+            for (tagIndex, tag) in orderedTags.enumerated() {
+                row += numericCell(
+                    reference: cellReference(column: tagIndex + 2, row: rowNumber),
+                    value: decimalMinutes(values[tag, default: 0])
+                )
+            }
+            row += "</row>"
+            sheetRows.append(row)
+        }
+
+        let worksheet = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+          <dimension ref="A1:\(lastColumn)\(lastRow)"/>
+          <sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+          <sheetFormatPr defaultRowHeight="18"/>
+          <sheetData>\(sheetRows.joined())</sheetData>
+          <autoFilter ref="A1:\(lastColumn)\(lastRow)"/>
+        </worksheet>
+        """
+
+        let workbook = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+          <sheets><sheet name="Daily Focus" sheetId="1" r:id="rId1"/></sheets>
+        </workbook>
+        """
+        let rootRelationships = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+        </Relationships>
+        """
+        let workbookRelationships = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+          <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+        </Relationships>
+        """
+        let contentTypes = """
+        <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+          <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+          <Default Extension="xml" ContentType="application/xml"/>
+          <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+          <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+        </Types>
+        """
+
+        return makeZip([
+            ("[Content_Types].xml", Data(contentTypes.utf8)),
+            ("_rels/.rels", Data(rootRelationships.utf8)),
+            ("xl/workbook.xml", Data(workbook.utf8)),
+            ("xl/_rels/workbook.xml.rels", Data(workbookRelationships.utf8)),
+            ("xl/worksheets/sheet1.xml", Data(worksheet.utf8)),
+        ])
+    }
+
+    private static func decimalMinutes(_ seconds: TimeInterval) -> String {
+        String(format: "%.2f", locale: english, seconds / 60)
+    }
+
+    private static func xmlEscape(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+            .replacingOccurrences(of: "'", with: "&apos;")
+    }
+
+    private static func inlineStringCell(reference: String, value: String) -> String {
+        "<c r=\"\(reference)\" t=\"inlineStr\"><is><t xml:space=\"preserve\">\(xmlEscape(value))</t></is></c>"
+    }
+
+    private static func numericCell(reference: String, value: String) -> String {
+        "<c r=\"\(reference)\"><v>\(value)</v></c>"
+    }
+
+    private static func cellReference(column: Int, row: Int) -> String {
+        "\(columnName(column))\(row)"
+    }
+
+    private static func columnName(_ index: Int) -> String {
+        let letters = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        var value = index + 1
+        var result = ""
+        while value > 0 {
+            let remainder = (value - 1) % 26
+            result = String(letters[remainder]) + result
+            value = (value - 1) / 26
+        }
+        return result
+    }
+
+    private static func makeZip(_ files: [(String, Data)]) -> Data {
+        var archive = Data()
+        var centralDirectory = Data()
+
+        for (name, contents) in files {
+            let nameData = Data(name.utf8)
+            let checksum = crc32(contents)
+            let localOffset = UInt32(archive.count)
+
+            appendUInt32(0x04034b50, to: &archive)
+            appendUInt16(20, to: &archive)
+            appendUInt16(0, to: &archive)
+            appendUInt16(0, to: &archive)
+            appendUInt16(0, to: &archive)
+            appendUInt16(0x0021, to: &archive)
+            appendUInt32(checksum, to: &archive)
+            appendUInt32(UInt32(contents.count), to: &archive)
+            appendUInt32(UInt32(contents.count), to: &archive)
+            appendUInt16(UInt16(nameData.count), to: &archive)
+            appendUInt16(0, to: &archive)
+            archive.append(nameData)
+            archive.append(contents)
+
+            appendUInt32(0x02014b50, to: &centralDirectory)
+            appendUInt16(20, to: &centralDirectory)
+            appendUInt16(20, to: &centralDirectory)
+            appendUInt16(0, to: &centralDirectory)
+            appendUInt16(0, to: &centralDirectory)
+            appendUInt16(0, to: &centralDirectory)
+            appendUInt16(0x0021, to: &centralDirectory)
+            appendUInt32(checksum, to: &centralDirectory)
+            appendUInt32(UInt32(contents.count), to: &centralDirectory)
+            appendUInt32(UInt32(contents.count), to: &centralDirectory)
+            appendUInt16(UInt16(nameData.count), to: &centralDirectory)
+            appendUInt16(0, to: &centralDirectory)
+            appendUInt16(0, to: &centralDirectory)
+            appendUInt16(0, to: &centralDirectory)
+            appendUInt16(0, to: &centralDirectory)
+            appendUInt32(0, to: &centralDirectory)
+            appendUInt32(localOffset, to: &centralDirectory)
+            centralDirectory.append(nameData)
+        }
+
+        let centralOffset = UInt32(archive.count)
+        archive.append(centralDirectory)
+
+        appendUInt32(0x06054b50, to: &archive)
+        appendUInt16(0, to: &archive)
+        appendUInt16(0, to: &archive)
+        appendUInt16(UInt16(files.count), to: &archive)
+        appendUInt16(UInt16(files.count), to: &archive)
+        appendUInt32(UInt32(centralDirectory.count), to: &archive)
+        appendUInt32(centralOffset, to: &archive)
+        appendUInt16(0, to: &archive)
+        return archive
+    }
+
+    private static func appendUInt16(_ value: UInt16, to data: inout Data) {
+        var littleEndian = value.littleEndian
+        withUnsafeBytes(of: &littleEndian) { data.append(contentsOf: $0) }
+    }
+
+    private static func appendUInt32(_ value: UInt32, to data: inout Data) {
+        var littleEndian = value.littleEndian
+        withUnsafeBytes(of: &littleEndian) { data.append(contentsOf: $0) }
+    }
+
+    private static func crc32(_ data: Data) -> UInt32 {
+        var crc: UInt32 = 0xFFFF_FFFF
+        for byte in data {
+            crc ^= UInt32(byte)
+            for _ in 0 ..< 8 {
+                crc = (crc & 1) == 1 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1
+            }
+        }
+        return crc ^ 0xFFFF_FFFF
+    }
+}
+
 enum TBPanelTab: CaseIterable {
     case stats, settings
 

@@ -24,6 +24,8 @@ private enum TBPalette {
             return focus
         case .rest:
             return rest
+        case .paused:
+            return focus
         }
     }
 
@@ -35,6 +37,8 @@ private enum TBPalette {
             return focusDeep
         case .rest:
             return restDeep
+        case .paused:
+            return focusDeep
         }
     }
 }
@@ -84,6 +88,7 @@ struct TBPopoverView: View {
     @ObservedObject var stats: TBStatsPanelModel
     var onClose: () -> Void
     var retryHistory: () -> Void
+    var exportHistory: () -> Void
 
     @AppStorage("popoverActiveTab") private var activeTabRaw = PopoverTab.intervals.rawValue
     @Namespace private var tabNamespace
@@ -108,6 +113,9 @@ struct TBPopoverView: View {
     }
 
     private var phaseTitle: String {
+        if timer.isPaused {
+            return L("TBPopoverView.phase.paused")
+        }
         switch timer.phase {
         case .idle:
             return L("TBPopoverView.phase.idle")
@@ -117,15 +125,20 @@ struct TBPopoverView: View {
             return timer.isLongRest
                 ? L("TBPopoverView.phase.longRest")
                 : L("TBPopoverView.phase.shortRest")
+        case .paused:
+            return L("TBPopoverView.phase.paused")
         }
     }
 
     private var dialSubtitle: String {
+        if timer.isPaused {
+            return L("TBPopoverView.phase.paused.subtitle")
+        }
         switch timer.phase {
         case .idle:
             return String.localizedStringWithFormat(
                 L("TBPopoverView.idle.subtitle"),
-                timer.workIntervalLength
+                Int64(timer.workIntervalLength)
             )
         case .work:
             return String.localizedStringWithFormat(
@@ -137,6 +150,8 @@ struct TBPopoverView: View {
             return timer.isLongRest
                 ? L("TBPopoverView.rest.long.subtitle")
                 : L("TBPopoverView.rest.subtitle")
+        case .paused:
+            return L("TBPopoverView.phase.paused.subtitle")
         }
     }
 
@@ -160,6 +175,7 @@ struct TBPopoverView: View {
             cardHeader
             dial
             sessionDots
+            focusTagPicker
             actionButtons
         }
         .padding(16)
@@ -293,6 +309,58 @@ struct TBPopoverView: View {
         .frame(height: 10)
     }
 
+    private var focusTagPicker: some View {
+        Menu {
+            Button {
+                timer.selectedFocusTag = nil
+            } label: {
+                if timer.selectedFocusTag == nil {
+                    Label(L("TBPopoverView.tag.none"), systemImage: "checkmark")
+                } else {
+                    Text(L("TBPopoverView.tag.none"))
+                }
+            }
+
+            if !timer.focusTags.isEmpty {
+                Divider()
+                ForEach(timer.focusTags, id: \.self) { tag in
+                    Button {
+                        timer.selectedFocusTag = tag
+                    } label: {
+                        if timer.selectedFocusTag == tag {
+                            Label(tag, systemImage: "checkmark")
+                        } else {
+                            Text(tag)
+                        }
+                    }
+                }
+            }
+
+            Divider()
+            Button {
+                select(.settings)
+            } label: {
+                Label(L("TBPopoverView.tag.manage"), systemImage: "tag")
+            }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "tag")
+                    .foregroundStyle(accent)
+                Text(timer.selectedFocusTag ?? L("TBPopoverView.tag.none"))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .font(.system(size: 10.5, weight: .medium, design: .rounded))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.primary.opacity(0.045), in: Capsule())
+        }
+        .accessibilityLabel(Text(L("TBPopoverView.tag.select")))
+    }
+
     // MARK: Actions
 
     @ViewBuilder
@@ -311,13 +379,23 @@ struct TBPopoverView: View {
                     .accessibilityHint(Text(L("TBPopoverView.start.hint")))
 
                 case .work:
-                    Button(action: startStop) {
-                        Label(L("TBPopoverView.stop.label"), systemImage: "stop.fill")
-                            .frame(maxWidth: .infinity)
+                    Button(action: timer.togglePause) {
+                        Label(
+                            L(timer.isPaused ? "TBPopoverView.resume.label" : "TBPopoverView.pause.label"),
+                            systemImage: timer.isPaused ? "play.fill" : "pause.fill"
+                        )
+                        .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.glassProminent)
                     .tint(TBPalette.focus)
                     .keyboardShortcut(.defaultAction)
+
+                    Button(action: startStop) {
+                        Image(systemName: "stop.fill")
+                            .frame(width: 18)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel(Text(L("TBPopoverView.stop.label")))
 
                 case .rest:
                     Button(action: skipRest) {
@@ -327,6 +405,30 @@ struct TBPopoverView: View {
                     .buttonStyle(.glassProminent)
                     .tint(TBPalette.rest)
                     .keyboardShortcut(.defaultAction)
+
+                    Button(action: timer.togglePause) {
+                        Image(systemName: timer.isPaused ? "play.fill" : "pause.fill")
+                            .frame(width: 18)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel(Text(L(
+                        timer.isPaused ? "TBPopoverView.resume.label" : "TBPopoverView.pause.label"
+                    )))
+
+                    Button(action: startStop) {
+                        Image(systemName: "stop.fill")
+                            .frame(width: 18)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel(Text(L("TBPopoverView.stop.label")))
+
+                case .paused:
+                    Button(action: timer.togglePause) {
+                        Label(L("TBPopoverView.resume.label"), systemImage: "play.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(TBPalette.focus)
 
                     Button(action: startStop) {
                         Image(systemName: "stop.fill")
@@ -382,7 +484,7 @@ struct TBPopoverView: View {
             case .intervals:
                 IntervalsView(timer: timer)
             case .stats:
-                TBStatsView(model: stats, retry: retryHistory)
+                TBStatsView(model: stats, retry: retryHistory, export: exportHistory)
             case .settings:
                 SettingsView(timer: timer)
             case .sounds:
@@ -390,7 +492,11 @@ struct TBPopoverView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: activeTab == .stats ? 224 : Self.contentHeight)
+        .frame(
+            height: activeTab == .stats ? 224
+                : (activeTab == .intervals ? 242
+                    : (activeTab == .settings ? 238 : Self.contentHeight))
+        )
     }
 
     // MARK: Footer
@@ -480,7 +586,7 @@ private struct IntervalsView: View {
                 title: L("IntervalsView.workIntervalLength.label"),
                 value: $timer.workIntervalLength,
                 range: TBTimer.workIntervalRange,
-                suffix: L("IntervalsView.min")
+                unit: L("IntervalsView.minuteUnit")
             )
             RowDivider()
             IntervalRow(
@@ -488,7 +594,7 @@ private struct IntervalsView: View {
                 title: L("IntervalsView.shortRestIntervalLength.label"),
                 value: $timer.shortRestIntervalLength,
                 range: TBTimer.shortRestIntervalRange,
-                suffix: L("IntervalsView.min")
+                unit: L("IntervalsView.minuteUnit")
             )
             RowDivider()
             IntervalRow(
@@ -496,7 +602,7 @@ private struct IntervalsView: View {
                 title: L("IntervalsView.longRestIntervalLength.label"),
                 value: $timer.longRestIntervalLength,
                 range: TBTimer.longRestIntervalRange,
-                suffix: L("IntervalsView.min")
+                unit: L("IntervalsView.minuteUnit")
             )
             RowDivider()
             IntervalRow(
@@ -504,10 +610,77 @@ private struct IntervalsView: View {
                 title: L("IntervalsView.workIntervalsInSet.label"),
                 value: $timer.workIntervalsInSet,
                 range: TBTimer.workIntervalsInSetRange,
-                suffix: nil
+                unit: nil
             )
+            RowDivider()
+            quickStartRow
+            RowDivider()
+            quickStartBreakRow
         }
         .tbContentCard()
+    }
+
+    private var quickStartRow: some View {
+        HStack(spacing: 6) {
+            Text(L("IntervalsView.quickStart.label"))
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+
+            Spacer(minLength: 2)
+
+            ForEach([30, 45, 90], id: \.self) { minutes in
+                Button {
+                    timer.startFocus(minutes: minutes)
+                } label: {
+                    Text("\(minutes) \(L("IntervalsView.minuteUnit"))")
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .fixedSize()
+                }
+                .buttonStyle(.glass)
+                .controlSize(.small)
+                .tint(TBPalette.focus)
+                .disabled(timer.phase != .idle)
+                .accessibilityHint(Text(L("TBPopoverView.start.hint")))
+            }
+        }
+        .frame(height: 38)
+    }
+
+    private var quickStartBreakRow: some View {
+        HStack(spacing: 6) {
+            Text(L("IntervalsView.quickStartBreak.label"))
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+
+            Spacer(minLength: 2)
+
+            Button {
+                timer.startShortBreak()
+            } label: {
+                Text("\(L("IntervalsView.quickStartBreak.short")) · \(timer.shortRestIntervalLength) \(L("IntervalsView.minuteUnit"))")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .fixedSize()
+            }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .tint(TBPalette.rest)
+            .disabled(timer.phase != .idle)
+            .accessibilityHint(Text(L("IntervalsView.quickStartBreak.hint")))
+
+            Button {
+                timer.startLongBreak()
+            } label: {
+                Text("\(L("IntervalsView.quickStartBreak.long")) · \(timer.longRestIntervalLength) \(L("IntervalsView.minuteUnit"))")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .fixedSize()
+            }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .tint(TBPalette.rest)
+            .disabled(timer.phase != .idle)
+            .accessibilityHint(Text(L("IntervalsView.quickStartBreak.hint")))
+        }
+        .frame(height: 38)
     }
 }
 
@@ -516,13 +689,13 @@ private struct IntervalRow: View {
     let title: String
     @Binding var value: Int
     let range: ClosedRange<Int>
-    let suffix: String?
+    let unit: String?
 
-    private var valueText: String {
-        guard let suffix else {
-            return "\(value)"
-        }
-        return String.localizedStringWithFormat(suffix, value)
+    private var boundedValue: Binding<Int> {
+        Binding(
+            get: { value },
+            set: { value = min(max($0, range.lowerBound), range.upperBound) }
+        )
     }
 
     var body: some View {
@@ -536,14 +709,23 @@ private struct IntervalRow: View {
                 .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
 
-            Text(valueText)
+            TextField("", value: boundedValue, format: .number.grouping(.never))
                 .font(.system(size: 11, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.trailing)
+                .textFieldStyle(.plain)
+                .frame(width: 48)
+                .accessibilityLabel(Text(title))
 
-            Stepper("", value: $value, in: range)
+            if let unit {
+                Text(unit)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+
+            Stepper("", value: boundedValue, in: range)
                 .labelsHidden()
                 .controlSize(.small)
                 .accessibilityLabel(Text(title))
@@ -557,6 +739,97 @@ private struct IntervalRow: View {
 private struct SettingsView: View {
     @ObservedObject var timer: TBTimer
     @ObservedObject private var launchAtLogin = LaunchAtLogin.observable
+    @State private var newFocusTag = ""
+
+    private var focusTagManager: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
+                Image(systemName: "tag")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(TBPalette.focus)
+                    .frame(width: 17)
+
+                Text(L("SettingsView.focusTags.label"))
+                    .font(.system(size: 12, weight: .medium))
+                    .lineLimit(1)
+
+                Spacer(minLength: 2)
+
+                TextField(L("SettingsView.focusTags.placeholder"), text: $newFocusTag)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.small)
+                    .frame(width: 112)
+                    .onSubmit(addFocusTag)
+
+                Button(action: addFocusTag) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 20, height: 20)
+                }
+                .buttonStyle(.plain)
+                .disabled(newFocusTag.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityLabel(Text(L("SettingsView.focusTags.add")))
+            }
+
+            if timer.focusTags.isEmpty {
+                Text(L("SettingsView.focusTags.empty"))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.tertiary)
+                    .padding(.leading, 25)
+                    .frame(height: 26, alignment: .leading)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 5) {
+                        ForEach(timer.focusTags, id: \.self) { tag in
+                            HStack(spacing: 4) {
+                                Button {
+                                    timer.selectedFocusTag = tag
+                                } label: {
+                                    HStack(spacing: 3) {
+                                        Text(tag)
+                                            .lineLimit(1)
+                                        if timer.selectedFocusTag == tag {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 8, weight: .bold))
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+
+                                Button {
+                                    timer.removeFocusTag(tag)
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: 8, weight: .bold))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(Text(String.localizedStringWithFormat(
+                                    L("SettingsView.focusTags.remove"), tag
+                                )))
+                            }
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 4)
+                            .background(
+                                timer.selectedFocusTag == tag
+                                    ? TBPalette.focus.opacity(0.15)
+                                    : Color.primary.opacity(0.055),
+                                in: Capsule()
+                            )
+                        }
+                    }
+                    .padding(.leading, 25)
+                }
+                .frame(height: 26)
+            }
+        }
+        .padding(.vertical, 7)
+    }
+
+    private func addFocusTag() {
+        timer.addFocusTag(newFocusTag)
+        newFocusTag = ""
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -603,6 +876,9 @@ private struct SettingsView: View {
                 title: L("SettingsView.launchAtLogin.label"),
                 isOn: $launchAtLogin.isEnabled
             )
+
+            RowDivider()
+            focusTagManager
         }
         .tbContentCard()
     }

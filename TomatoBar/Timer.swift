@@ -13,6 +13,8 @@ enum TBPreferences {
     static let longRestIntervalLength = "longRestIntervalLength"
     static let workIntervalsInSet = "workIntervalsInSet"
     static let overrunTimeLimit = "overrunTimeLimit"
+    static let focusTags = "focusTags"
+    static let selectedFocusTag = "selectedFocusTag"
 
     static let windupVolume = "windupVolume"
     static let dingVolume = "dingVolume"
@@ -20,7 +22,7 @@ enum TBPreferences {
 }
 
 final class TBTimer: NSObject, ObservableObject {
-    static let workIntervalRange = 1 ... 60
+    static let workIntervalRange = 1 ... (Int.max / 60)
     static let shortRestIntervalRange = 1 ... 60
     static let longRestIntervalRange = 1 ... 60
     static let workIntervalsInSetRange = 1 ... 10
@@ -71,6 +73,20 @@ final class TBTimer: NSObject, ObservableObject {
     @Published private(set) var totalDuration: TimeInterval = 0
     @Published private(set) var completedWorkIntervals = 0
     @Published private(set) var isLongRest = false
+    @Published private(set) var isPaused = false
+    @Published private(set) var focusTags: [String]
+    @Published var selectedFocusTag: String? {
+        didSet {
+            if let selectedFocusTag {
+                defaults.set(selectedFocusTag, forKey: TBPreferences.selectedFocusTag)
+            } else {
+                defaults.removeObject(forKey: TBPreferences.selectedFocusTag)
+            }
+            if oldValue != selectedFocusTag, phase == .work, !isPaused {
+                logger.append(event: TBLogEventTag(tag: selectedFocusTag))
+            }
+        }
+    }
 
     /// Set by the status item while the popover is visible. When the popover
     /// is closed, there is no reason to publish a timestamp every second: only
@@ -90,6 +106,8 @@ final class TBTimer: NSObject, ObservableObject {
 
     private var finishTime: Date?
     private var timer: DispatchSourceTimer?
+    private var pausedPhase: TBStateMachineStates?
+    private var isStandaloneRest = false
     private var wakeObserver: NSObjectProtocol?
     private var lastMenuBarTitle: String?
 
@@ -112,6 +130,15 @@ final class TBTimer: NSObject, ObservableObject {
             defaults.object(forKey: TBPreferences.workIntervalsInSet) as? Int ?? 4,
             to: Self.workIntervalsInSetRange
         )
+        let savedTags = defaults.stringArray(forKey: TBPreferences.focusTags) ?? []
+        focusTags = savedTags
+        if let savedTag = defaults.string(forKey: TBPreferences.selectedFocusTag),
+           savedTags.contains(savedTag)
+        {
+            selectedFocusTag = savedTag
+        } else {
+            selectedFocusTag = nil
+        }
         stopAfterBreak = defaults.object(forKey: TBPreferences.stopAfterBreak) as? Bool ?? false
         showTimerInMenuBar = defaults.object(forKey: TBPreferences.showTimerInMenuBar) as? Bool ?? true
         let overrunLimit = defaults.object(forKey: TBPreferences.overrunTimeLimit) as? Double ?? -60
@@ -158,7 +185,7 @@ final class TBTimer: NSObject, ObservableObject {
     // MARK: - Derived values
 
     var isRunning: Bool {
-        phase != .idle
+        phase != .idle && !isPaused
     }
 
     var progress: Double {
@@ -173,7 +200,7 @@ final class TBTimer: NSObject, ObservableObject {
         switch phase {
         case .idle:
             seconds = workIntervalLength * 60
-        case .work, .rest:
+        case .work, .rest, .paused:
             let remaining = finishTime.map { max($0.timeIntervalSinceNow, 0) } ?? max(timeLeft, 0)
             seconds = Int(ceil(remaining))
         }
@@ -187,7 +214,7 @@ final class TBTimer: NSObject, ObservableObject {
             return 0
         case .work:
             return min(completedWorkIntervals + 1, setLength)
-        case .rest:
+        case .rest, .paused:
             return min(max(completedWorkIntervals, 1), setLength)
         }
     }
@@ -195,17 +222,81 @@ final class TBTimer: NSObject, ObservableObject {
     // MARK: - Public actions
 
     func startStop() {
-        stateMachine <-! .startStop
+        if isPaused {
+            stateMachine <-! .discardPause
+        } else {
+            stateMachine <-! .startStop
+        }
+    }
+
+    /// Start a focus interval immediately using one of the supplied quick-start durations.
+    /// The upper bound keeps conversion from minutes to seconds within Int.
+    func startFocus(minutes: Int) {
+        guard phase == .idle, Self.workIntervalRange.contains(minutes) else {
+            return
+        }
+        workIntervalLength = minutes
+        startStop()
+    }
+
+    /// Start a standalone short break using the configured short-break duration.
+    func startShortBreak() {
+        guard phase == .idle else { return }
+        stateMachine <-! .startShortBreak
+    }
+
+    /// Start a standalone long break using the configured long-break duration.
+    func startLongBreak() {
+        guard phase == .idle else { return }
+        stateMachine <-! .startLongBreak
+    }
+
+    /// Pause or resume the current focus or break interval without losing its remaining time.
+    func togglePause() {
+        guard phase != .idle else { return }
+        if isPaused {
+            guard timeLeft > 0 else { return }
+            stateMachine <-! .resume
+        } else {
+            guard let finishTime else { return }
+            guard finishTime.timeIntervalSinceNow > 0 else {
+                onTimerTick()
+                return
+            }
+            stateMachine <-! .pause
+        }
     }
 
     func skipRest() {
         stateMachine <-! .skipRest
     }
 
+    func addFocusTag(_ rawTag: String) {
+        let cleaned = rawTag.components(separatedBy: .newlines).joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let tag = String(cleaned.prefix(32))
+        guard !tag.isEmpty,
+              !focusTags.contains(where: { $0.localizedCaseInsensitiveCompare(tag) == .orderedSame })
+        else {
+            return
+        }
+        focusTags.append(tag)
+        defaults.set(focusTags, forKey: TBPreferences.focusTags)
+        selectedFocusTag = tag
+    }
+
+    func removeFocusTag(_ tag: String) {
+        focusTags.removeAll { $0.localizedCaseInsensitiveCompare(tag) == .orderedSame }
+        defaults.set(focusTags, forKey: TBPreferences.focusTags)
+        if selectedFocusTag?.localizedCaseInsensitiveCompare(tag) == .orderedSame {
+            selectedFocusTag = nil
+        }
+    }
+
     /// Persist the active focus or break interval before normal app termination.
     func finishActiveInterval() {
         guard phase != .idle else { return }
-        stateMachine <-! .startStop
+        startStop()
     }
 
     /// Bring the published countdown up to date when the popover becomes
@@ -279,14 +370,37 @@ final class TBTimer: NSObject, ObservableObject {
         stateMachine.addRoutes(event: .startStop, transitions: [
             .idle => .work, .work => .idle, .rest => .idle,
         ])
+        stateMachine.addRoutes(event: .startShortBreak, transitions: [.idle => .rest])
+        stateMachine.addRoutes(event: .startLongBreak, transitions: [.idle => .rest])
+        stateMachine.addRoutes(event: .pause, transitions: [
+            .work => .paused, .rest => .paused,
+        ])
+        stateMachine.addRoutes(event: .resume, transitions: [.paused => .work]) { [weak self] _ in
+            self?.pausedPhase == .work
+        }
+        stateMachine.addRoutes(event: .resume, transitions: [.paused => .rest]) { [weak self] _ in
+            self?.pausedPhase == .rest
+        }
+        stateMachine.addRoutes(event: .discardPause, transitions: [.paused => .idle])
+        stateMachine.addRoutes(event: .skipRest, transitions: [.paused => .work]) { [weak self] _ in
+            self?.pausedPhase == .rest && !(self?.isStandaloneRest ?? false)
+        }
+        stateMachine.addRoutes(event: .skipRest, transitions: [.paused => .idle]) { [weak self] _ in
+            self?.pausedPhase == .rest && (self?.isStandaloneRest ?? false)
+        }
         stateMachine.addRoutes(event: .timerFired, transitions: [.work => .rest])
         stateMachine.addRoutes(event: .timerFired, transitions: [.rest => .idle]) { [weak self] _ in
-            self?.stopAfterBreak ?? false
+            (self?.stopAfterBreak ?? false) || (self?.isStandaloneRest ?? false)
         }
         stateMachine.addRoutes(event: .timerFired, transitions: [.rest => .work]) { [weak self] _ in
-            !(self?.stopAfterBreak ?? false)
+            !(self?.stopAfterBreak ?? false) && !(self?.isStandaloneRest ?? false)
         }
-        stateMachine.addRoutes(event: .skipRest, transitions: [.rest => .work])
+        stateMachine.addRoutes(event: .skipRest, transitions: [.rest => .work]) { [weak self] _ in
+            !(self?.isStandaloneRest ?? false)
+        }
+        stateMachine.addRoutes(event: .skipRest, transitions: [.rest => .idle]) { [weak self] _ in
+            self?.isStandaloneRest ?? false
+        }
 
         /*
          * "Finish" handlers are called when a time interval ends.
@@ -295,8 +409,13 @@ final class TBTimer: NSObject, ObservableObject {
          * Orders are explicit here: the work-finish handler must increment the
          * interval counter before the rest-start handler picks a long break.
          */
-        stateMachine.addAnyHandler(.any => .work, order: 1) { [weak self] _ in
-            self?.onWorkStart()
+        stateMachine.addAnyHandler(.any => .work, order: 1) { [weak self] context in
+            guard let self else { return }
+            if context.fromState == .paused, context.event == .resume {
+                self.onResume()
+            } else {
+                self.onWorkStart()
+            }
         }
         stateMachine.addAnyHandler(.work => .rest, order: 0) { [weak self] _ in
             self?.onWorkFinish()
@@ -304,17 +423,30 @@ final class TBTimer: NSObject, ObservableObject {
         stateMachine.addAnyHandler(.work => .any, order: 2) { [weak self] _ in
             self?.onWorkEnd()
         }
-        stateMachine.addAnyHandler(.any => .rest, order: 3) { [weak self] _ in
-            self?.onRestStart()
+        stateMachine.addAnyHandler(.any => .rest, order: 3) { [weak self] context in
+            guard let self else { return }
+            if context.fromState == .paused, context.event == .resume {
+                self.onResume()
+            } else {
+                self.onRestStart(context: context)
+            }
+        }
+        stateMachine.addAnyHandler(.any => .paused, order: 3) { [weak self] _ in
+            self?.onPause()
         }
         stateMachine.addAnyHandler(.rest => .work, order: 0) { [weak self] context in
+            self?.onRestFinish(context: context)
+        }
+        stateMachine.addAnyHandler(.rest => .idle, order: 0) { [weak self] context in
+            guard context.event == .timerFired, self?.isStandaloneRest == true else { return }
             self?.onRestFinish(context: context)
         }
         stateMachine.addAnyHandler(.any => .idle, order: 3) { [weak self] _ in
             self?.onIdleStart()
         }
-        stateMachine.addAnyHandler(.any => .any, order: 200) { context in
-            logger.append(event: TBLogEventTransition(fromContext: context))
+        stateMachine.addAnyHandler(.any => .any, order: 200) { [weak self] context in
+            let tag = context.toState == .work ? self?.selectedFocusTag : nil
+            logger.append(event: TBLogEventTransition(fromContext: context, tag: tag))
         }
 
         stateMachine.addErrorHandler { context in
@@ -324,6 +456,9 @@ final class TBTimer: NSObject, ObservableObject {
     }
 
     private func onWorkStart() {
+        isPaused = false
+        pausedPhase = nil
+        isStandaloneRest = false
         if isLongRest {
             completedWorkIntervals = 0
             isLongRest = false
@@ -345,8 +480,22 @@ final class TBTimer: NSObject, ObservableObject {
         player.stopTicking()
     }
 
-    private func onRestStart() {
-        let isLong = completedWorkIntervals >= max(workIntervalsInSet, 1)
+    private func onRestStart(context: TBStateMachine.Context) {
+        isPaused = false
+        pausedPhase = nil
+
+        let isManualShortBreak = context.event == .startShortBreak
+        let isManualLongBreak = context.event == .startLongBreak
+        isStandaloneRest = isManualShortBreak || isManualLongBreak
+
+        let isLong: Bool
+        if isManualLongBreak {
+            isLong = true
+        } else if isManualShortBreak {
+            isLong = false
+        } else {
+            isLong = completedWorkIntervals >= max(workIntervalsInSet, 1)
+        }
         isLongRest = isLong
 
         let length = isLong ? longRestIntervalLength : shortRestIntervalLength
@@ -357,11 +506,13 @@ final class TBTimer: NSObject, ObservableObject {
 
         phase = .rest
         TBStatusItem.shared?.setIcon(name: isLong ? .longRest : .shortRest)
-        notificationCenter.send(
-            title: NSLocalizedString("TBTimer.onRestStart.title", comment: "Time's up title"),
-            body: body,
-            category: .restStarted
-        )
+        if !isStandaloneRest {
+            notificationCenter.send(
+                title: NSLocalizedString("TBTimer.onRestStart.title", comment: "Time's up title"),
+                body: body,
+                category: .restStarted
+            )
+        }
         startTimer(seconds: max(length, 1) * 60)
     }
 
@@ -378,6 +529,9 @@ final class TBTimer: NSObject, ObservableObject {
 
     private func onIdleStart() {
         phase = .idle
+        isPaused = false
+        pausedPhase = nil
+        isStandaloneRest = false
         stopTimer()
         player.stopTicking()
         completedWorkIntervals = 0
@@ -393,6 +547,28 @@ final class TBTimer: NSObject, ObservableObject {
         skipRest()
     }
 
+    private func onPause() {
+        guard phase != .idle, let finishTime else { return }
+        pausedPhase = phase
+        timeLeft = max(finishTime.timeIntervalSinceNow, 0)
+        self.finishTime = nil
+        timer?.cancel()
+        timer = nil
+        isPaused = true
+        updateMenuBarTitle()
+    }
+
+    private func onResume() {
+        guard isPaused, pausedPhase != nil, timeLeft > 0 else { return }
+        isPaused = false
+        finishTime = Date().addingTimeInterval(timeLeft)
+        scheduleTimer()
+        if phase == .work {
+            player.startTicking()
+        }
+        updateMenuBarTitle()
+    }
+
     // MARK: - Countdown
 
     private func startTimer(seconds: Int) {
@@ -405,7 +581,11 @@ final class TBTimer: NSObject, ObservableObject {
         totalDuration = duration
         timeLeft = duration
         finishTime = Date().addingTimeInterval(duration)
+        scheduleTimer()
+        updateMenuBarTitle()
+    }
 
+    private func scheduleTimer() {
         let source = DispatchSource.makeTimerSource(queue: .main)
         source.schedule(
             deadline: .now() + .seconds(1),
@@ -415,10 +595,8 @@ final class TBTimer: NSObject, ObservableObject {
         source.setEventHandler { [weak self] in
             self?.onTimerTick()
         }
-
         timer = source
         source.resume()
-        updateMenuBarTitle()
     }
 
     private func stopTimer() {
@@ -427,6 +605,8 @@ final class TBTimer: NSObject, ObservableObject {
         finishTime = nil
         timeLeft = 0
         totalDuration = 0
+        isPaused = false
+        pausedPhase = nil
     }
 
     private func onTimerTick() {
@@ -481,7 +661,7 @@ final class TBTimer: NSObject, ObservableObject {
 
     static func format(seconds: Int) -> String {
         let value = max(seconds, 0)
-        return String(format: "%02d:%02d", value / 60, value % 60)
+        return String(format: "%02lld:%02d", Int64(value / 60), Int32(value % 60))
     }
 
     private static func clamp(_ value: Int, to range: ClosedRange<Int>) -> Int {
