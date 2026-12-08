@@ -43,3 +43,15 @@
 "TBTimer.onRestFinish.title" = "휴식 시간 종료";
 "TBTimer.onRestFinish.body" = "다시 작업을 시작하세요!";
 "TBPopoverView.stats.label" = "통계";
+
+"TBPopoverView.tag.none" = "태그 없음";
+"TBPopoverView.tag.manage" = "태그 관리…";
+"TBPopoverView.tag.select" = "집중 태그 선택";
+"SettingsView.focusTags.label" = "집중 태그";
+"SettingsView.focusTags.placeholder" = "새 태그";
+"SettingsView.focusTags.add" = "집중 태그 추가";
+"SettingsView.focusTags.empty" = "집중 세션을 구분할 태그를 추가하세요.";
+"SettingsView.focusTags.remove" = "%@ 태그 삭제";
+"StatsView.export.label" = "집중 기록 내보내기";
+"Export.error.title" = "집중 기록을 내보낼 수 없습니다";
+"Export.error.noLog" = "집중 기록 로그를 사용할 수 없습니다.";
