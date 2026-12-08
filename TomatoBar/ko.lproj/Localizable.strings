@@ -1,3 +1,5 @@
+"IntervalsView.minuteUnit" = "분";
+"IntervalsView.quickStart.label" = "빠른 시작";
 "IntervalsView.min" = "%d 분";
 "IntervalsView.workIntervalLength.label" = "집중 시간:";
 "IntervalsView.shortRestIntervalLength.label" = "짧은 휴식:";
@@ -16,7 +18,7 @@
 "TBPopoverView.phase.work" = "집중";
 "TBPopoverView.phase.shortRest" = "짧은 휴식";
 "TBPopoverView.phase.longRest" = "긴 휴식";
-"TBPopoverView.idle.subtitle" = "%d분 집중";
+"TBPopoverView.idle.subtitle" = "%lld분 집중";
 "TBPopoverView.session" = "세션 %1$d / %2$d";
 "TBPopoverView.rest.subtitle" = "다음: 집중";
 "TBPopoverView.rest.long.subtitle" = "한 세트 완료";
