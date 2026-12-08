@@ -250,7 +250,19 @@ enum TBStatsXLSXExporter {
         }
         var sheetRows = [String]()
         let lastColumn = columnName(headers.count - 1)
-        let lastRow = max(dailyTotals.count + 1, 1)
+        let today = calendar.startOfDay(for: Date())
+        let firstDate = dailyTotals.keys.min() ?? today
+        let lastDate = max(today, dailyTotals.keys.max() ?? today)
+        var reportDates = [Date]()
+        var dateCursor = firstDate
+        while dateCursor <= lastDate {
+            reportDates.append(dateCursor)
+            guard let nextDate = calendar.date(byAdding: .day, value: 1, to: dateCursor) else {
+                break
+            }
+            dateCursor = nextDate
+        }
+        let lastRow = reportDates.count + 1
 
         var headerRow = "<row r=\"1\">"
         for (column, title) in headers.enumerated() {
@@ -265,7 +277,7 @@ enum TBStatsXLSXExporter {
         formatter.timeZone = timeZone
         formatter.dateFormat = "yyyy-MM-dd"
 
-        for (offset, date) in dailyTotals.keys.sorted().enumerated() {
+        for (offset, date) in reportDates.enumerated() {
             let rowNumber = offset + 2
             let values = dailyTotals[date, default: [:]]
             let totalSeconds = values.values.reduce(0, +)
