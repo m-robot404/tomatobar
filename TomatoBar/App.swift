@@ -1,6 +1,7 @@
 import AppKit
 import LaunchAtLogin
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension NSImage.Name {
     static let idle = Self("BarIconIdle")
@@ -74,6 +75,50 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         } catch {
             stats.failReading(error)
         }
+    }
+
+    private func exportHistory() {
+        guard let fileURL = logger.fileURL else {
+            showExportError(NSLocalizedString("Export.error.noLog", comment: "Missing activity log"))
+            return
+        }
+
+        do {
+            let snapshot = try TBHistory.read(from: fileURL, includeOpenInterval: true)
+            let csv = TBStatsCSVExporter.csv(
+                intervals: snapshot.intervals,
+                timeZone: stats.statistics.calendar.timeZone
+            )
+
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.commaSeparatedText]
+            panel.canCreateDirectories = true
+
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd"
+            panel.nameFieldStringValue = "TomatoBar-Focus-\(formatter.string(from: Date())).csv"
+
+            NSApp.activate(ignoringOtherApps: true)
+            panel.begin { [weak self] response in
+                guard response == .OK, let destination = panel.url else { return }
+                do {
+                    try csv.write(to: destination, atomically: true, encoding: .utf8)
+                } catch {
+                    self?.showExportError(error.localizedDescription)
+                }
+            }
+        } catch {
+            showExportError(error.localizedDescription)
+        }
+    }
+
+    private func showExportError(_ message: String) {
+        let alert = NSAlert()
+        alert.messageText = NSLocalizedString("Export.error.title", comment: "Export error title")
+        alert.informativeText = message
+        alert.alertStyle = .warning
+        alert.runModal()
     }
 
     // MARK: - Status item
@@ -153,7 +198,8 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             timer: timer,
             stats: stats,
             onClose: { [weak self] in self?.closePopover(nil) },
-            retryHistory: { [weak self] in self?.reloadHistory() }
+            retryHistory: { [weak self] in self?.reloadHistory() },
+            exportHistory: { [weak self] in self?.exportHistory() }
         )
 
         let hostingController = NSHostingController(rootView: rootView)
