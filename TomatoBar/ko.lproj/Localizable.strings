@@ -15,6 +15,10 @@
 "SoundsView.isDingEnabled.label" = "Ding";
 "SoundsView.isTickingEnabled.label" = "Ticking";
 "TBPopoverView.phase.idle" = "준비됨";
+"TBPopoverView.phase.paused" = "일시 정지";
+"TBPopoverView.phase.paused.subtitle" = "타이머 일시 정지됨";
+"TBPopoverView.pause.label" = "일시 정지";
+"TBPopoverView.resume.label" = "재개";
 "TBPopoverView.phase.work" = "집중";
 "TBPopoverView.phase.shortRest" = "짧은 휴식";
 "TBPopoverView.phase.longRest" = "긴 휴식";
