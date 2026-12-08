@@ -24,6 +24,8 @@ private enum TBPalette {
             return focus
         case .rest:
             return rest
+        case .paused:
+            return focus
         }
     }
 
@@ -35,6 +37,8 @@ private enum TBPalette {
             return focusDeep
         case .rest:
             return restDeep
+        case .paused:
+            return focusDeep
         }
     }
 }
@@ -120,6 +124,8 @@ struct TBPopoverView: View {
             return timer.isLongRest
                 ? L("TBPopoverView.phase.longRest")
                 : L("TBPopoverView.phase.shortRest")
+        case .paused:
+            return L("TBPopoverView.phase.paused")
         }
     }
 
@@ -143,6 +149,8 @@ struct TBPopoverView: View {
             return timer.isLongRest
                 ? L("TBPopoverView.rest.long.subtitle")
                 : L("TBPopoverView.rest.subtitle")
+        case .paused:
+            return L("TBPopoverView.phase.paused.subtitle")
         }
     }
 
@@ -352,6 +360,21 @@ struct TBPopoverView: View {
                     .accessibilityLabel(Text(L(
                         timer.isPaused ? "TBPopoverView.resume.label" : "TBPopoverView.pause.label"
                     )))
+
+                    Button(action: startStop) {
+                        Image(systemName: "stop.fill")
+                            .frame(width: 18)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel(Text(L("TBPopoverView.stop.label")))
+
+                case .paused:
+                    Button(action: timer.togglePause) {
+                        Label(L("TBPopoverView.resume.label"), systemImage: "play.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(TBPalette.focus)
 
                     Button(action: startStop) {
                         Image(systemName: "stop.fill")
