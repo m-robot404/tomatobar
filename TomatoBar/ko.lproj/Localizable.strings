@@ -55,3 +55,8 @@
 "StatsView.export.label" = "집중 기록 내보내기";
 "Export.error.title" = "집중 기록을 내보낼 수 없습니다";
 "Export.error.noLog" = "집중 기록 로그를 사용할 수 없습니다.";
+
+"IntervalsView.quickStartBreak.label" = "빠른 휴식";
+"IntervalsView.quickStartBreak.short" = "짧게";
+"IntervalsView.quickStartBreak.long" = "길게";
+"IntervalsView.quickStartBreak.hint" = "설정된 시간으로 휴식을 시작합니다";
