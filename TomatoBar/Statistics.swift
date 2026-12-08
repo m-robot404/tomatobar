@@ -211,6 +211,72 @@ struct TBStatsFormat {
     }
 }
 
+
+enum TBStatsCSVExporter {
+    private static let english = Locale(identifier: "en_US_POSIX")
+
+    /// Creates an Excel-compatible daily summary with a separate minutes column for each tag.
+    static func csv(intervals: [TBRecordedInterval], timeZone: TimeZone = .current) -> String {
+        var calendar = Calendar(identifier: .iso8601)
+        calendar.timeZone = timeZone
+
+        var dailyTotals: [Date: [String: TimeInterval]] = [:]
+        var tags = Set<String>()
+
+        for interval in intervals where interval.kind == .work && interval.end > interval.start {
+            let tag = interval.tag?.trimmingCharacters(in: .whitespacesAndNewlines)
+                .flatMap { $0.isEmpty ? nil : $0 } ?? "Untagged"
+            tags.insert(tag)
+
+            var cursor = interval.start
+            while cursor < interval.end, let day = calendar.dateInterval(of: .day, for: cursor) {
+                let end = min(day.end, interval.end)
+                guard end > cursor else { break }
+                dailyTotals[day.start, default: [:]][tag, default: 0] += end.timeIntervalSince(cursor)
+                cursor = end
+            }
+        }
+
+        let orderedTags = tags.sorted {
+            $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
+        }
+        var rows = [[
+            "Date",
+            "Total Focus (minutes)"
+        ] + orderedTags.map { "Tag: \($0) (minutes)" }
+            .map(csvField)
+            .joined(separator: ",")]
+        let headers = ["Date", "Total Focus (minutes)"] + orderedTags.map { "Tag: \($0) (minutes)" }
+        rows = [headers.map(csvField).joined(separator: ",")]
+
+        let formatter = DateFormatter()
+        formatter.locale = english
+        formatter.calendar = calendar
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+
+        for date in dailyTotals.keys.sorted() {
+            let values = dailyTotals[date, default: [:]]
+            let totalSeconds = values.values.reduce(0, +)
+            let totalMinutes = decimalMinutes(totalSeconds)
+            let tagMinutes = orderedTags.map { decimalMinutes(values[$0, default: 0]) }
+            let fields = [csvField(formatter.string(from: date)), totalMinutes] + tagMinutes
+            rows.append(fields.joined(separator: ","))
+        }
+
+        // A UTF-8 BOM helps spreadsheet applications identify non-ASCII tag names.
+        return "\u{FEFF}" + rows.joined(separator: "\r\n") + "\r\n"
+    }
+
+    private static func decimalMinutes(_ seconds: TimeInterval) -> String {
+        String(format: "%.2f", locale: english, seconds / 60)
+    }
+
+    private static func csvField(_ value: String) -> String {
+        "\"" + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+}
+
 enum TBPanelTab: CaseIterable {
     case stats, settings
 
