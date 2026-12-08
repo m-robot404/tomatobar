@@ -21,11 +21,23 @@ final class TBLogEventTransition: TBLogEvent {
     private let event: String
     private let fromState: String
     private let toState: String
+    private let tag: String?
 
-    init(fromContext context: TBStateMachine.Context) {
+    init(fromContext context: TBStateMachine.Context, tag: String? = nil) {
         event = context.event.map { "\($0)" } ?? "none"
         fromState = "\(context.fromState)"
         toState = "\(context.toState)"
+        self.tag = tag
+    }
+}
+
+final class TBLogEventTag: TBLogEvent {
+    let type = "tag"
+    let timestamp = Date()
+    private let tag: String?
+
+    init(tag: String?) {
+        self.tag = tag
     }
 }
 
