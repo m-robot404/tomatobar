@@ -32,9 +32,9 @@
 "TBPopoverView.sounds.label" = "声音";
 "TBPopoverView.about.label" = "关于";
 "TBPopoverView.quit.label" = "退出";
-"TBTimer.onRestStart.title" = "时间到";
-"TBTimer.onRestStart.short.body" = "该休息一下了！";
-"TBTimer.onRestStart.long.body" = "该好好休息一下了！";
+"TBTimer.onRestStart.title" = "专注时段结束";
+"TBTimer.onRestStart.short.body" = "做得好！下一轮专注前，喝点水并伸展一下肩膀。";
+"TBTimer.onRestStart.long.body" = "完成了一组专注。补充水分，起身活动并好好伸展一下。";
 "TBTimer.onRestStart.skip.title" = "跳过";
 "TBTimer.onRestFinish.title" = "休息结束";
 "TBTimer.onRestFinish.body" = "继续加油！";
