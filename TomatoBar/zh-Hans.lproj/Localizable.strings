@@ -43,3 +43,15 @@
 "TBTimer.onRestFinish.title" = "休息结束";
 "TBTimer.onRestFinish.body" = "继续加油！";
 "TBPopoverView.stats.label" = "统计";
+
+"TBPopoverView.tag.none" = "无标签";
+"TBPopoverView.tag.manage" = "管理标签…";
+"TBPopoverView.tag.select" = "选择专注标签";
+"SettingsView.focusTags.label" = "专注标签";
+"SettingsView.focusTags.placeholder" = "新标签";
+"SettingsView.focusTags.add" = "添加专注标签";
+"SettingsView.focusTags.empty" = "添加标签以整理专注时段。";
+"SettingsView.focusTags.remove" = "移除 %@ 标签";
+"StatsView.export.label" = "导出专注记录";
+"Export.error.title" = "无法导出专注记录";
+"Export.error.noLog" = "专注历史记录不可用。";
