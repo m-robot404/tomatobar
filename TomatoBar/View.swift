@@ -88,6 +88,7 @@ struct TBPopoverView: View {
     @ObservedObject var stats: TBStatsPanelModel
     var onClose: () -> Void
     var retryHistory: () -> Void
+    var exportHistory: () -> Void
 
     @AppStorage("popoverActiveTab") private var activeTabRaw = PopoverTab.intervals.rawValue
     @Namespace private var tabNamespace
@@ -174,6 +175,7 @@ struct TBPopoverView: View {
             cardHeader
             dial
             sessionDots
+            focusTagPicker
             actionButtons
         }
         .padding(16)
@@ -307,6 +309,58 @@ struct TBPopoverView: View {
         .frame(height: 10)
     }
 
+    private var focusTagPicker: some View {
+        Menu {
+            Button {
+                timer.selectedFocusTag = nil
+            } label: {
+                if timer.selectedFocusTag == nil {
+                    Label(L("TBPopoverView.tag.none"), systemImage: "checkmark")
+                } else {
+                    Text(L("TBPopoverView.tag.none"))
+                }
+            }
+
+            if !timer.focusTags.isEmpty {
+                Divider()
+                ForEach(timer.focusTags, id: \.self) { tag in
+                    Button {
+                        timer.selectedFocusTag = tag
+                    } label: {
+                        if timer.selectedFocusTag == tag {
+                            Label(tag, systemImage: "checkmark")
+                        } else {
+                            Text(tag)
+                        }
+                    }
+                }
+            }
+
+            Divider()
+            Button {
+                select(.settings)
+            } label: {
+                Label(L("TBPopoverView.tag.manage"), systemImage: "tag")
+            }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "tag")
+                    .foregroundStyle(accent)
+                Text(timer.selectedFocusTag ?? L("TBPopoverView.tag.none"))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .font(.system(size: 10.5, weight: .medium, design: .rounded))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.primary.opacity(0.045), in: Capsule())
+        }
+        .accessibilityLabel(Text(L("TBPopoverView.tag.select")))
+    }
+
     // MARK: Actions
 
     @ViewBuilder
@@ -430,7 +484,7 @@ struct TBPopoverView: View {
             case .intervals:
                 IntervalsView(timer: timer)
             case .stats:
-                TBStatsView(model: stats, retry: retryHistory)
+                TBStatsView(model: stats, retry: retryHistory, export: exportHistory)
             case .settings:
                 SettingsView(timer: timer)
             case .sounds:
@@ -440,7 +494,8 @@ struct TBPopoverView: View {
         .frame(maxWidth: .infinity)
         .frame(
             height: activeTab == .stats ? 224
-                : (activeTab == .intervals ? 202 : Self.contentHeight)
+                : (activeTab == .intervals ? 202
+                    : (activeTab == .settings ? 238 : Self.contentHeight))
         )
     }
 
@@ -645,6 +700,97 @@ private struct IntervalRow: View {
 private struct SettingsView: View {
     @ObservedObject var timer: TBTimer
     @ObservedObject private var launchAtLogin = LaunchAtLogin.observable
+    @State private var newFocusTag = ""
+
+    private var focusTagManager: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
+                Image(systemName: "tag")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(TBPalette.focus)
+                    .frame(width: 17)
+
+                Text(L("SettingsView.focusTags.label"))
+                    .font(.system(size: 12, weight: .medium))
+                    .lineLimit(1)
+
+                Spacer(minLength: 2)
+
+                TextField(L("SettingsView.focusTags.placeholder"), text: $newFocusTag)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.small)
+                    .frame(width: 112)
+                    .onSubmit(addFocusTag)
+
+                Button(action: addFocusTag) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 11, weight: .semibold))
+                        .frame(width: 20, height: 20)
+                }
+                .buttonStyle(.plain)
+                .disabled(newFocusTag.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityLabel(Text(L("SettingsView.focusTags.add")))
+            }
+
+            if timer.focusTags.isEmpty {
+                Text(L("SettingsView.focusTags.empty"))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.tertiary)
+                    .padding(.leading, 25)
+                    .frame(height: 26, alignment: .leading)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 5) {
+                        ForEach(timer.focusTags, id: \.self) { tag in
+                            HStack(spacing: 4) {
+                                Button {
+                                    timer.selectedFocusTag = tag
+                                } label: {
+                                    HStack(spacing: 3) {
+                                        Text(tag)
+                                            .lineLimit(1)
+                                        if timer.selectedFocusTag == tag {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 8, weight: .bold))
+                                        }
+                                    }
+                                }
+                                .buttonStyle(.plain)
+
+                                Button {
+                                    timer.removeFocusTag(tag)
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: 8, weight: .bold))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(Text(String.localizedStringWithFormat(
+                                    L("SettingsView.focusTags.remove"), tag
+                                )))
+                            }
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 4)
+                            .background(
+                                timer.selectedFocusTag == tag
+                                    ? TBPalette.focus.opacity(0.15)
+                                    : Color.primary.opacity(0.055),
+                                in: Capsule()
+                            )
+                        }
+                    }
+                    .padding(.leading, 25)
+                }
+                .frame(height: 26)
+            }
+        }
+        .padding(.vertical, 7)
+    }
+
+    private func addFocusTag() {
+        timer.addFocusTag(newFocusTag)
+        newFocusTag = ""
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -691,6 +837,9 @@ private struct SettingsView: View {
                 title: L("SettingsView.launchAtLogin.label"),
                 isOn: $launchAtLogin.isEnabled
             )
+
+            RowDivider()
+            focusTagManager
         }
         .tbContentCard()
     }
