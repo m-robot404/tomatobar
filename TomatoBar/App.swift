@@ -48,6 +48,8 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var wakeObserver: NSObjectProtocol?
     private var dailyExportTimer: DispatchSourceTimer?
     private var isChoosingExportLocation = false
+    private var hasPromptedForExportLocation = false
+    private var hasShownExportFailure = false
     private static let exportBookmarkKey = "TomatoBar.focusExportBookmark"
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -103,6 +105,8 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             refreshAutomaticExport()
             return
         }
+        guard !hasPromptedForExportLocation else { return }
+        hasPromptedForExportLocation = true
         chooseExportLocation()
     }
 
@@ -122,6 +126,11 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             guard let self else { return }
             self.isChoosingExportLocation = false
             guard response == .OK, let destination = panel.url else { return }
+
+            let hasAccess = destination.startAccessingSecurityScopedResource()
+            defer {
+                if hasAccess { destination.stopAccessingSecurityScopedResource() }
+            }
 
             do {
                 let bookmark = try destination.bookmarkData(
@@ -170,6 +179,7 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         do {
             let workbook = try exportWorkbookData()
             try workbook.write(to: destination, options: .atomic)
+            hasShownExportFailure = false
 
             if refreshBookmark {
                 let renewedBookmark = try destination.bookmarkData(
@@ -180,6 +190,8 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 UserDefaults.standard.set(renewedBookmark, forKey: Self.exportBookmarkKey)
             }
         } catch {
+            guard !hasShownExportFailure else { return }
+            hasShownExportFailure = true
             showExportError(error.localizedDescription)
         }
     }
