@@ -231,7 +231,7 @@ final class TBTimer: NSObject, ObservableObject {
     /// Persist the active focus or break interval before normal app termination.
     func finishActiveInterval() {
         guard phase != .idle else { return }
-        stateMachine <-! .startStop
+        startStop()
     }
 
     /// Bring the published countdown up to date when the popover becomes
