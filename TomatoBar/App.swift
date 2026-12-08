@@ -45,6 +45,10 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let stats = TBStatsPanelModel()
     private var logObserver: NSObjectProtocol?
     private var timeZoneObserver: NSObjectProtocol?
+    private var wakeObserver: NSObjectProtocol?
+    private var dailyExportTimer: DispatchSourceTimer?
+    private var isChoosingExportLocation = false
+    private static let exportBookmarkKey = "TomatoBar.focusExportBookmark"
 
     func applicationDidFinishLaunching(_: Notification) {
         TBStatusItem.shared = self
@@ -57,8 +61,21 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         ) { [weak self] _ in self?.reloadHistory() }
         timeZoneObserver = NotificationCenter.default.addObserver(
             forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main
-        ) { [weak self] _ in self?.stats.refreshTimeZone() }
+        ) { [weak self] _ in
+            self?.stats.refreshTimeZone()
+            self?.refreshAutomaticExport()
+            self?.scheduleDailyExport()
+        }
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.refreshAutomaticExport()
+            self?.scheduleDailyExport()
+        }
+
         reloadHistory()
+        ensureExportLocation()
+        scheduleDailyExport()
     }
 
     func applicationWillTerminate(_: Notification) {
@@ -66,51 +83,142 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         timer?.shutdown()
         if let logObserver { NotificationCenter.default.removeObserver(logObserver) }
         if let timeZoneObserver { NotificationCenter.default.removeObserver(timeZoneObserver) }
+        if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
+        dailyExportTimer?.cancel()
+        dailyExportTimer = nil
     }
 
     private func reloadHistory() {
         guard let fileURL = logger.fileURL else { return }
         do {
             stats.updateHistory(try TBHistory.read(from: fileURL))
+            refreshAutomaticExport()
         } catch {
             stats.failReading(error)
         }
     }
 
-    private func exportHistory() {
-        guard let fileURL = logger.fileURL else {
-            showExportError(NSLocalizedString("Export.error.noLog", comment: "Missing activity log"))
+    private func ensureExportLocation() {
+        guard UserDefaults.standard.data(forKey: Self.exportBookmarkKey) == nil else {
+            refreshAutomaticExport()
+            return
+        }
+        chooseExportLocation()
+    }
+
+    /// Opens the location picker once. The selected workbook is created immediately.
+    private func chooseExportLocation() {
+        guard !isChoosingExportLocation else { return }
+        isChoosingExportLocation = true
+
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "xlsx") ?? .data]
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        panel.nameFieldStringValue = "TomatoBar-Focus.xlsx"
+
+        NSApp.activate(ignoringOtherApps: true)
+        panel.begin { [weak self] response in
+            guard let self else { return }
+            self.isChoosingExportLocation = false
+            guard response == .OK, let destination = panel.url else { return }
+
+            do {
+                let bookmark = try destination.bookmarkData(
+                    options: .withSecurityScope,
+                    includingResourceValuesForKeys: nil,
+                    relativeTo: nil
+                )
+                UserDefaults.standard.set(bookmark, forKey: Self.exportBookmarkKey)
+                self.writeAutomaticExport(to: destination, refreshBookmark: false)
+            } catch {
+                UserDefaults.standard.removeObject(forKey: Self.exportBookmarkKey)
+                self.showExportError(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Refreshes the selected workbook from the complete local event history.
+    private func refreshAutomaticExport() {
+        guard let bookmark = UserDefaults.standard.data(forKey: Self.exportBookmarkKey) else {
+            ensureExportLocation()
             return
         }
 
         do {
-            let snapshot = try TBHistory.read(from: fileURL, includeOpenInterval: true)
-            let workbook = TBStatsXLSXExporter.xlsx(
-                intervals: snapshot.intervals,
-                timeZone: stats.statistics.calendar.timeZone
+            var isStale = false
+            let destination = try URL(
+                resolvingBookmarkData: bookmark,
+                options: .withSecurityScope,
+                relativeTo: nil,
+                bookmarkDataIsStale: &isStale
             )
+            writeAutomaticExport(to: destination, refreshBookmark: isStale)
+        } catch {
+            UserDefaults.standard.removeObject(forKey: Self.exportBookmarkKey)
+            showExportError(error.localizedDescription)
+            chooseExportLocation()
+        }
+    }
 
-            let panel = NSSavePanel()
-            panel.allowedContentTypes = [UTType(filenameExtension: "xlsx") ?? .data]
-            panel.canCreateDirectories = true
+    private func writeAutomaticExport(to destination: URL, refreshBookmark: Bool) {
+        let hasAccess = destination.startAccessingSecurityScopedResource()
+        defer {
+            if hasAccess { destination.stopAccessingSecurityScopedResource() }
+        }
 
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.dateFormat = "yyyy-MM-dd"
-            panel.nameFieldStringValue = "TomatoBar-Focus-\(formatter.string(from: Date())).xlsx"
+        do {
+            let workbook = try exportWorkbookData()
+            try workbook.write(to: destination, options: .atomic)
 
-            NSApp.activate(ignoringOtherApps: true)
-            panel.begin { [weak self] response in
-                guard response == .OK, let destination = panel.url else { return }
-                do {
-                    try workbook.write(to: destination, options: .atomic)
-                } catch {
-                    self?.showExportError(error.localizedDescription)
-                }
+            if refreshBookmark {
+                let renewedBookmark = try destination.bookmarkData(
+                    options: .withSecurityScope,
+                    includingResourceValuesForKeys: nil,
+                    relativeTo: nil
+                )
+                UserDefaults.standard.set(renewedBookmark, forKey: Self.exportBookmarkKey)
             }
         } catch {
             showExportError(error.localizedDescription)
         }
+    }
+
+    private func exportWorkbookData() throws -> Data {
+        guard let logURL = logger.fileURL else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        let snapshot = try TBHistory.read(from: logURL, includeOpenInterval: true)
+        return TBStatsXLSXExporter.xlsx(
+            intervals: snapshot.intervals,
+            timeZone: stats.statistics.calendar.timeZone
+        )
+    }
+
+    /// Rewrites the same workbook at local midnight, and again after wake or launch.
+    private func scheduleDailyExport() {
+        dailyExportTimer?.cancel()
+        guard let nextMidnight = Calendar.current.dateInterval(of: .day, for: Date())?.end else {
+            return
+        }
+
+        let source = DispatchSource.makeTimerSource(queue: .main)
+        source.schedule(deadline: .now() + max(1, nextMidnight.timeIntervalSinceNow))
+        source.setEventHandler { [weak self] in
+            self?.refreshAutomaticExport()
+            self?.scheduleDailyExport()
+        }
+        dailyExportTimer = source
+        source.resume()
+    }
+
+    /// The Statistics button also refreshes the configured workbook immediately.
+    private func exportHistory() {
+        guard UserDefaults.standard.data(forKey: Self.exportBookmarkKey) != nil else {
+            chooseExportLocation()
+            return
+        }
+        refreshAutomaticExport()
     }
 
     private func showExportError(_ message: String) {
