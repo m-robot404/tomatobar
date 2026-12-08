@@ -13,6 +13,8 @@ enum TBPreferences {
     static let longRestIntervalLength = "longRestIntervalLength"
     static let workIntervalsInSet = "workIntervalsInSet"
     static let overrunTimeLimit = "overrunTimeLimit"
+    static let focusTags = "focusTags"
+    static let selectedFocusTag = "selectedFocusTag"
 
     static let windupVolume = "windupVolume"
     static let dingVolume = "dingVolume"
@@ -72,6 +74,19 @@ final class TBTimer: NSObject, ObservableObject {
     @Published private(set) var completedWorkIntervals = 0
     @Published private(set) var isLongRest = false
     @Published private(set) var isPaused = false
+    @Published private(set) var focusTags: [String]
+    @Published var selectedFocusTag: String? {
+        didSet {
+            if let selectedFocusTag {
+                defaults.set(selectedFocusTag, forKey: TBPreferences.selectedFocusTag)
+            } else {
+                defaults.removeObject(forKey: TBPreferences.selectedFocusTag)
+            }
+            if oldValue != selectedFocusTag, phase == .work, !isPaused {
+                logger.append(event: TBLogEventTag(tag: selectedFocusTag))
+            }
+        }
+    }
 
     /// Set by the status item while the popover is visible. When the popover
     /// is closed, there is no reason to publish a timestamp every second: only
@@ -114,6 +129,15 @@ final class TBTimer: NSObject, ObservableObject {
             defaults.object(forKey: TBPreferences.workIntervalsInSet) as? Int ?? 4,
             to: Self.workIntervalsInSetRange
         )
+        let savedTags = defaults.stringArray(forKey: TBPreferences.focusTags) ?? []
+        focusTags = savedTags
+        if let savedTag = defaults.string(forKey: TBPreferences.selectedFocusTag),
+           savedTags.contains(savedTag)
+        {
+            selectedFocusTag = savedTag
+        } else {
+            selectedFocusTag = nil
+        }
         stopAfterBreak = defaults.object(forKey: TBPreferences.stopAfterBreak) as? Bool ?? false
         showTimerInMenuBar = defaults.object(forKey: TBPreferences.showTimerInMenuBar) as? Bool ?? true
         let overrunLimit = defaults.object(forKey: TBPreferences.overrunTimeLimit) as? Double ?? -60
@@ -232,6 +256,28 @@ final class TBTimer: NSObject, ObservableObject {
 
     func skipRest() {
         stateMachine <-! .skipRest
+    }
+
+    func addFocusTag(_ rawTag: String) {
+        let cleaned = rawTag.components(separatedBy: .newlines).joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let tag = String(cleaned.prefix(32))
+        guard !tag.isEmpty,
+              !focusTags.contains(where: { $0.localizedCaseInsensitiveCompare(tag) == .orderedSame })
+        else {
+            return
+        }
+        focusTags.append(tag)
+        defaults.set(focusTags, forKey: TBPreferences.focusTags)
+        selectedFocusTag = tag
+    }
+
+    func removeFocusTag(_ tag: String) {
+        focusTags.removeAll { $0.localizedCaseInsensitiveCompare(tag) == .orderedSame }
+        defaults.set(focusTags, forKey: TBPreferences.focusTags)
+        if selectedFocusTag?.localizedCaseInsensitiveCompare(tag) == .orderedSame {
+            selectedFocusTag = nil
+        }
     }
 
     /// Persist the active focus or break interval before normal app termination.
@@ -371,8 +417,9 @@ final class TBTimer: NSObject, ObservableObject {
         stateMachine.addAnyHandler(.any => .idle, order: 3) { [weak self] _ in
             self?.onIdleStart()
         }
-        stateMachine.addAnyHandler(.any => .any, order: 200) { context in
-            logger.append(event: TBLogEventTransition(fromContext: context))
+        stateMachine.addAnyHandler(.any => .any, order: 200) { [weak self] context in
+            let tag = context.toState == .work ? self?.selectedFocusTag : nil
+            logger.append(event: TBLogEventTransition(fromContext: context, tag: tag))
         }
 
         stateMachine.addErrorHandler { context in
