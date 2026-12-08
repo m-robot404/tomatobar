@@ -47,7 +47,7 @@ enum TBHistory {
             "rest:idle": ["timerFired", "startStop"],
             "work:paused": ["pause"],
             "rest:paused": ["pause"],
-            "paused:work": ["resume"],
+            "paused:work": ["resume", "skipRest"],
             "paused:rest": ["resume"],
             "paused:idle": ["discardPause"],
         ]
