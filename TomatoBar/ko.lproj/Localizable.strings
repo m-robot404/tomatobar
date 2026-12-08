@@ -32,9 +32,9 @@
 "TBPopoverView.sounds.label" = "사운드";
 "TBPopoverView.about.label" = "앱 정보";
 "TBPopoverView.quit.label" = "종료";
-"TBTimer.onRestStart.title" = "시간 종료";
-"TBTimer.onRestStart.short.body" = "짧은 휴식을 취할 시간입니다!";
-"TBTimer.onRestStart.long.body" = "긴 휴식을 취할 시간입니다!";
+"TBTimer.onRestStart.title" = "집중 시간이 끝났어요";
+"TBTimer.onRestStart.short.body" = "수고했어요. 다음 집중 세션 전에 물을 마시고 어깨를 스트레칭하세요.";
+"TBTimer.onRestStart.long.body" = "집중 세트를 완료했어요. 물을 채우고 일어나 몸을 충분히 스트레칭하세요.";
 "TBTimer.onRestStart.skip.title" = "건너뛰기";
 "TBTimer.onRestFinish.title" = "휴식 시간 종료";
 "TBTimer.onRestFinish.body" = "다시 작업을 시작하세요!";
