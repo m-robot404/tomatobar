@@ -232,7 +232,8 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
 
         let source = DispatchSource.makeTimerSource(queue: .main)
-        source.schedule(deadline: .now() + max(1, nextMidnight.timeIntervalSinceNow))
+        let delayMilliseconds = Int(max(1, (nextMidnight.timeIntervalSinceNow * 1_000).rounded()))
+        source.schedule(deadline: .now() + .milliseconds(delayMilliseconds))
         source.setEventHandler { [weak self] in
             self?.refreshAutomaticExport()
             self?.scheduleDailyExport()
