@@ -55,3 +55,8 @@
 "StatsView.export.label" = "Export focus log";
 "Export.error.title" = "Could not export focus log";
 "Export.error.noLog" = "The focus history log is unavailable.";
+
+"IntervalsView.quickStartBreak.label" = "Quick break";
+"IntervalsView.quickStartBreak.short" = "Short";
+"IntervalsView.quickStartBreak.long" = "Long";
+"IntervalsView.quickStartBreak.hint" = "Start a break using its configured duration";
