@@ -85,25 +85,25 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         do {
             let snapshot = try TBHistory.read(from: fileURL, includeOpenInterval: true)
-            let csv = TBStatsCSVExporter.csv(
+            let workbook = TBStatsXLSXExporter.xlsx(
                 intervals: snapshot.intervals,
                 timeZone: stats.statistics.calendar.timeZone
             )
 
             let panel = NSSavePanel()
-            panel.allowedContentTypes = [.commaSeparatedText]
+            panel.allowedContentTypes = [UTType(filenameExtension: "xlsx") ?? .data]
             panel.canCreateDirectories = true
 
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
             formatter.dateFormat = "yyyy-MM-dd"
-            panel.nameFieldStringValue = "TomatoBar-Focus-\(formatter.string(from: Date())).csv"
+            panel.nameFieldStringValue = "TomatoBar-Focus-\(formatter.string(from: Date())).xlsx"
 
             NSApp.activate(ignoringOtherApps: true)
             panel.begin { [weak self] response in
                 guard response == .OK, let destination = panel.url else { return }
                 do {
-                    try csv.write(to: destination, atomically: true, encoding: .utf8)
+                    try workbook.write(to: destination, options: .atomic)
                 } catch {
                     self?.showExportError(error.localizedDescription)
                 }
