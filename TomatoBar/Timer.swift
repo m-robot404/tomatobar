@@ -175,7 +175,7 @@ final class TBTimer: NSObject, ObservableObject {
         switch phase {
         case .idle:
             seconds = workIntervalLength * 60
-        case .work, .rest:
+        case .work, .rest, .paused:
             let remaining = finishTime.map { max($0.timeIntervalSinceNow, 0) } ?? max(timeLeft, 0)
             seconds = Int(ceil(remaining))
         }
@@ -189,7 +189,7 @@ final class TBTimer: NSObject, ObservableObject {
             return 0
         case .work:
             return min(completedWorkIntervals + 1, setLength)
-        case .rest:
+        case .rest, .paused:
             return min(max(completedWorkIntervals, 1), setLength)
         }
     }
