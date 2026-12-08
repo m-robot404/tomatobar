@@ -179,11 +179,13 @@ final class TBStatusItem: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
 
         do {
+            let needsBookmarkRefresh = refreshBookmark
+                || !FileManager.default.fileExists(atPath: destination.path)
             let workbook = try exportWorkbookData()
             try writeWorkbook(workbook, to: destination)
             hasShownExportFailure = false
 
-            if refreshBookmark {
+            if needsBookmarkRefresh {
                 let renewedBookmark = try destination.bookmarkData(
                     options: .withSecurityScope,
                     includingResourceValuesForKeys: nil,
