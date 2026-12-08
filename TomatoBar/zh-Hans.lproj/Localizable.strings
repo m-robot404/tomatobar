@@ -15,6 +15,10 @@
 "SoundsView.isDingEnabled.label" = "叮";
 "SoundsView.isTickingEnabled.label" = "滴答声";
 "TBPopoverView.phase.idle" = "准备就绪";
+"TBPopoverView.phase.paused" = "已暂停";
+"TBPopoverView.phase.paused.subtitle" = "计时器已暂停";
+"TBPopoverView.pause.label" = "暂停";
+"TBPopoverView.resume.label" = "继续";
 "TBPopoverView.phase.work" = "专注";
 "TBPopoverView.phase.shortRest" = "小憩";
 "TBPopoverView.phase.longRest" = "长休息";
