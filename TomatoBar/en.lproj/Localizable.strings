@@ -32,9 +32,9 @@
 "TBPopoverView.sounds.label" = "Sounds";
 "TBPopoverView.about.label" = "About";
 "TBPopoverView.quit.label" = "Quit";
-"TBTimer.onRestStart.title" = "Time's up";
-"TBTimer.onRestStart.short.body" = "It's time for a short break!";
-"TBTimer.onRestStart.long.body" = "It's time for a long break!";
+"TBTimer.onRestStart.title" = "Focus interval complete";
+"TBTimer.onRestStart.short.body" = "Nice work. Take a short break, drink some water, and stretch your shoulders.";
+"TBTimer.onRestStart.long.body" = "Focus set complete. Refill your water, stand up, and give your body a proper stretch.";
 "TBTimer.onRestStart.skip.title" = "Skip";
 "TBTimer.onRestFinish.title" = "Break is over";
 "TBTimer.onRestFinish.body" = "Keep up the good work!";
