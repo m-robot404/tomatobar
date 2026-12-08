@@ -494,7 +494,7 @@ struct TBPopoverView: View {
         .frame(maxWidth: .infinity)
         .frame(
             height: activeTab == .stats ? 224
-                : (activeTab == .intervals ? 202
+                : (activeTab == .intervals ? 242
                     : (activeTab == .settings ? 238 : Self.contentHeight))
         )
     }
@@ -614,6 +614,8 @@ private struct IntervalsView: View {
             )
             RowDivider()
             quickStartRow
+            RowDivider()
+            quickStartBreakRow
         }
         .tbContentCard()
     }
@@ -640,6 +642,43 @@ private struct IntervalsView: View {
                 .disabled(timer.phase != .idle)
                 .accessibilityHint(Text(L("TBPopoverView.start.hint")))
             }
+        }
+        .frame(height: 38)
+    }
+
+    private var quickStartBreakRow: some View {
+        HStack(spacing: 6) {
+            Text(L("IntervalsView.quickStartBreak.label"))
+                .font(.system(size: 11, weight: .semibold))
+                .lineLimit(1)
+
+            Spacer(minLength: 2)
+
+            Button {
+                timer.startShortBreak()
+            } label: {
+                Text("\(L("IntervalsView.quickStartBreak.short")) · \(timer.shortRestIntervalLength) \(L("IntervalsView.minuteUnit"))")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .fixedSize()
+            }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .tint(TBPalette.rest)
+            .disabled(timer.phase != .idle)
+            .accessibilityHint(Text(L("IntervalsView.quickStartBreak.hint")))
+
+            Button {
+                timer.startLongBreak()
+            } label: {
+                Text("\(L("IntervalsView.quickStartBreak.long")) · \(timer.longRestIntervalLength) \(L("IntervalsView.minuteUnit"))")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .fixedSize()
+            }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .tint(TBPalette.rest)
+            .disabled(timer.phase != .idle)
+            .accessibilityHint(Text(L("IntervalsView.quickStartBreak.hint")))
         }
         .frame(height: 38)
     }
