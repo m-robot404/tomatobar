@@ -240,14 +240,8 @@ enum TBStatsCSVExporter {
         let orderedTags = tags.sorted {
             $0.localizedCaseInsensitiveCompare($1) == .orderedAscending
         }
-        var rows = [[
-            "Date",
-            "Total Focus (minutes)"
-        ] + orderedTags.map { "Tag: \($0) (minutes)" }
-            .map(csvField)
-            .joined(separator: ",")]
         let headers = ["Date", "Total Focus (minutes)"] + orderedTags.map { "Tag: \($0) (minutes)" }
-        rows = [headers.map(csvField).joined(separator: ",")]
+        var rows = [headers.map(csvField).joined(separator: ",")]
 
         let formatter = DateFormatter()
         formatter.locale = english
