@@ -43,3 +43,15 @@
 "TBTimer.onRestFinish.title" = "Break is over";
 "TBTimer.onRestFinish.body" = "Keep up the good work!";
 "TBPopoverView.stats.label" = "Stats";
+
+"TBPopoverView.tag.none" = "No tag";
+"TBPopoverView.tag.manage" = "Manage tags…";
+"TBPopoverView.tag.select" = "Select focus tag";
+"SettingsView.focusTags.label" = "Focus tags";
+"SettingsView.focusTags.placeholder" = "New tag";
+"SettingsView.focusTags.add" = "Add focus tag";
+"SettingsView.focusTags.empty" = "Add a tag to organize focus sessions.";
+"SettingsView.focusTags.remove" = "Remove %@ tag";
+"StatsView.export.label" = "Export focus log";
+"Export.error.title" = "Could not export focus log";
+"Export.error.noLog" = "The focus history log is unavailable.";
