@@ -20,7 +20,7 @@ enum TBPreferences {
 }
 
 final class TBTimer: NSObject, ObservableObject {
-    static let workIntervalRange = 1 ... 60
+    static let workIntervalRange = 1 ... (Int.max / 60)
     static let shortRestIntervalRange = 1 ... 60
     static let longRestIntervalRange = 1 ... 60
     static let workIntervalsInSetRange = 1 ... 10
@@ -196,6 +196,16 @@ final class TBTimer: NSObject, ObservableObject {
 
     func startStop() {
         stateMachine <-! .startStop
+    }
+
+    /// Start a focus interval immediately using one of the supplied quick-start durations.
+    /// The upper bound keeps conversion from minutes to seconds within Int.
+    func startFocus(minutes: Int) {
+        guard phase == .idle, Self.workIntervalRange.contains(minutes) else {
+            return
+        }
+        workIntervalLength = minutes
+        startStop()
     }
 
     func skipRest() {
@@ -481,7 +491,7 @@ final class TBTimer: NSObject, ObservableObject {
 
     static func format(seconds: Int) -> String {
         let value = max(seconds, 0)
-        return String(format: "%02d:%02d", value / 60, value % 60)
+        return String(format: "%02lld:%02d", Int64(value / 60), Int32(value % 60))
     }
 
     private static func clamp(_ value: Int, to range: ClosedRange<Int>) -> Int {
