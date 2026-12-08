@@ -55,3 +55,8 @@
 "StatsView.export.label" = "导出专注记录";
 "Export.error.title" = "无法导出专注记录";
 "Export.error.noLog" = "专注历史记录不可用。";
+
+"IntervalsView.quickStartBreak.label" = "快速休息";
+"IntervalsView.quickStartBreak.short" = "短休";
+"IntervalsView.quickStartBreak.long" = "长休";
+"IntervalsView.quickStartBreak.hint" = "按已设置的时长开始休息";
