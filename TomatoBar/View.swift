@@ -17,7 +17,7 @@ private extension View {
         } else {
             self.background(.ultraThinMaterial, in: shape)
                 .overlay {
-                    shape.strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5)
+                    shape.stroke(Color.primary.opacity(0.07), lineWidth: 0.5)
                 }
         }
     }
