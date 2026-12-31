@@ -18,9 +18,9 @@ A native macOS menu-bar Pomodoro timer based on the modern TomatoBar app, with d
 
 ## Requirements
 
-- macOS 27 or later
-- Apple silicon Mac
-- Xcode 27 for building from source
+- macOS 15 or later
+- Apple silicon Mac (arm64)
+- Xcode 26 or later for building from source (required for the Liquid Glass implementation; the app itself runs on macOS 15+)
 
 ## Build
 
