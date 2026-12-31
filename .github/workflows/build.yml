@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/unlimited-focus-presets
   pull_request:
     branches:
       - main
