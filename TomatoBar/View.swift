@@ -171,10 +171,7 @@ struct TBPopoverView: View {
                 .offset(y: -28)
                 .allowsHitTesting(false)
         }
-        .glassEffect(
-            .regular.tint(accent.opacity(0.10)),
-            in: RoundedRectangle(cornerRadius: 28, style: .continuous)
-        )
+        .modifier(TBGlassSurface(cornerRadius: 28, tint: accent.opacity(0.10)))
         .overlay {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .strokeBorder(
@@ -297,44 +294,50 @@ struct TBPopoverView: View {
 
     @ViewBuilder
     private var actionButtons: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                switch timer.phase {
-                case .idle:
-                    Button(action: startStop) {
-                        Label(L("TBPopoverView.start.label"), systemImage: "play.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(TBPalette.focus)
-                    .keyboardShortcut(.defaultAction)
-                    .accessibilityHint(Text(L("TBPopoverView.start.hint")))
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: 8) {
+                actionButtonRow
+            }
+        } else {
+            actionButtonRow
+        }
+    }
 
-                case .work:
-                    Button(action: startStop) {
-                        Label(L("TBPopoverView.stop.label"), systemImage: "stop.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(TBPalette.focus)
-                    .keyboardShortcut(.defaultAction)
-
-                case .rest:
-                    Button(action: skipRest) {
-                        Label(L("TBPopoverView.skipRest.label"), systemImage: "forward.end.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(TBPalette.rest)
-                    .keyboardShortcut(.defaultAction)
-
-                    Button(action: startStop) {
-                        Image(systemName: "stop.fill")
-                            .frame(width: 18)
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityLabel(Text(L("TBPopoverView.stop.label")))
+    @ViewBuilder
+    private var actionButtonRow: some View {
+        HStack(spacing: 8) {
+            switch timer.phase {
+            case .idle:
+                Button(action: startStop) {
+                    Label(L("TBPopoverView.start.label"), systemImage: "play.fill")
+                        .frame(maxWidth: .infinity)
                 }
+                .modifier(TBPrimaryActionButtonStyle(tint: TBPalette.focus))
+                .keyboardShortcut(.defaultAction)
+                .accessibilityHint(Text(L("TBPopoverView.start.hint")))
+
+            case .work:
+                Button(action: startStop) {
+                    Label(L("TBPopoverView.stop.label"), systemImage: "stop.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .modifier(TBPrimaryActionButtonStyle(tint: TBPalette.focus))
+                .keyboardShortcut(.defaultAction)
+
+            case .rest:
+                Button(action: skipRest) {
+                    Label(L("TBPopoverView.skipRest.label"), systemImage: "forward.end.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .modifier(TBPrimaryActionButtonStyle(tint: TBPalette.rest))
+                .keyboardShortcut(.defaultAction)
+
+                Button(action: startStop) {
+                    Image(systemName: "stop.fill")
+                        .frame(width: 18)
+                }
+                .modifier(TBSecondaryActionButtonStyle())
+                .accessibilityLabel(Text(L("TBPopoverView.stop.label")))
             }
         }
         .controlSize(.large)
@@ -372,7 +375,7 @@ struct TBPopoverView: View {
             }
         }
         .padding(4)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .modifier(TBGlassSurface(cornerRadius: 14))
     }
 
     @ViewBuilder
@@ -725,6 +728,51 @@ private struct SoundRow: View {
                 .frame(width: 32, alignment: .trailing)
         }
         .frame(height: 44)
+    }
+}
+
+// MARK: - macOS appearance compatibility
+
+private struct TBGlassSurface: ViewModifier {
+    let cornerRadius: CGFloat
+    var tint: Color? = nil
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if #available(macOS 26.0, *) {
+            if let tint {
+                content.glassEffect(.regular.tint(tint), in: shape)
+            } else {
+                content.glassEffect(.regular, in: shape)
+            }
+        } else {
+            content.background(.regularMaterial, in: shape)
+        }
+    }
+}
+
+private struct TBPrimaryActionButtonStyle: ViewModifier {
+    let tint: Color
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.buttonStyle(.glassProminent).tint(tint)
+        } else {
+            content.buttonStyle(.borderedProminent).tint(tint)
+        }
+    }
+}
+
+private struct TBSecondaryActionButtonStyle: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.buttonStyle(.glass)
+        } else {
+            content.buttonStyle(.bordered)
+        }
     }
 }
 
