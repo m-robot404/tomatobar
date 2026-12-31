@@ -3,6 +3,41 @@ import KeyboardShortcuts
 import LaunchAtLogin
 import SwiftUI
 
+/// Keeps the Liquid Glass appearance on macOS 26+ while providing a native
+/// material fallback on macOS 15–25.
+private extension View {
+    @ViewBuilder
+    func tomatoGlass<S: Shape>(_ shape: S, tint: Color? = nil) -> some View {
+        if #available(macOS 26.0, *) {
+            if let tint {
+                self.glassEffect(.regular.tint(tint), in: shape)
+            } else {
+                self.glassEffect(.regular, in: shape)
+            }
+        } else {
+            self.background(.ultraThinMaterial, in: shape)
+                .overlay {
+                    shape.strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5)
+                }
+        }
+    }
+
+    @ViewBuilder
+    func tomatoGlassButton(prominent: Bool = false) -> some View {
+        if #available(macOS 26.0, *) {
+            if prominent {
+                self.tomatoGlassButton(prominent: true)
+            } else {
+                self.tomatoGlassButton()
+            }
+        } else if prominent {
+            self.buttonStyle(.borderedProminent)
+        } else {
+            self.buttonStyle(.bordered)
+        }
+    }
+}
+
 extension KeyboardShortcuts.Name {
     static let startStopTimer = Self("startStopTimer")
 }
@@ -187,9 +222,9 @@ struct TBPopoverView: View {
                 .offset(y: -28)
                 .allowsHitTesting(false)
         }
-        .glassEffect(
-            .regular.tint(accent.opacity(0.10)),
-            in: RoundedRectangle(cornerRadius: 28, style: .continuous)
+        .tomatoGlass(
+            RoundedRectangle(cornerRadius: 28, style: .continuous),
+            tint: accent.opacity(0.10)
         )
         .overlay {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
@@ -365,15 +400,14 @@ struct TBPopoverView: View {
 
     @ViewBuilder
     private var actionButtons: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
+        HStack(spacing: 8) {
                 switch timer.phase {
                 case .idle:
                     Button(action: startStop) {
                         Label(L("TBPopoverView.start.label"), systemImage: "play.fill")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent)
+                    .tomatoGlassButton(prominent: true)
                     .tint(TBPalette.focus)
                     .keyboardShortcut(.defaultAction)
                     .accessibilityHint(Text(L("TBPopoverView.start.hint")))
@@ -386,7 +420,7 @@ struct TBPopoverView: View {
                         )
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent)
+                    .tomatoGlassButton(prominent: true)
                     .tint(TBPalette.focus)
                     .keyboardShortcut(.defaultAction)
 
@@ -394,7 +428,7 @@ struct TBPopoverView: View {
                         Image(systemName: "stop.fill")
                             .frame(width: 18)
                     }
-                    .buttonStyle(.glass)
+                    .tomatoGlassButton()
                     .accessibilityLabel(Text(L("TBPopoverView.stop.label")))
 
                 case .rest:
@@ -402,7 +436,7 @@ struct TBPopoverView: View {
                         Label(L("TBPopoverView.skipRest.label"), systemImage: "forward.end.fill")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent)
+                    .tomatoGlassButton(prominent: true)
                     .tint(TBPalette.rest)
                     .keyboardShortcut(.defaultAction)
 
@@ -410,7 +444,7 @@ struct TBPopoverView: View {
                         Image(systemName: timer.isPaused ? "play.fill" : "pause.fill")
                             .frame(width: 18)
                     }
-                    .buttonStyle(.glass)
+                    .tomatoGlassButton()
                     .accessibilityLabel(Text(L(
                         timer.isPaused ? "TBPopoverView.resume.label" : "TBPopoverView.pause.label"
                     )))
@@ -419,7 +453,7 @@ struct TBPopoverView: View {
                         Image(systemName: "stop.fill")
                             .frame(width: 18)
                     }
-                    .buttonStyle(.glass)
+                    .tomatoGlassButton()
                     .accessibilityLabel(Text(L("TBPopoverView.stop.label")))
 
                 case .paused:
@@ -427,17 +461,16 @@ struct TBPopoverView: View {
                         Label(L("TBPopoverView.resume.label"), systemImage: "play.fill")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent)
+                    .tomatoGlassButton(prominent: true)
                     .tint(TBPalette.focus)
 
                     Button(action: startStop) {
                         Image(systemName: "stop.fill")
                             .frame(width: 18)
                     }
-                    .buttonStyle(.glass)
+                    .tomatoGlassButton()
                     .accessibilityLabel(Text(L("TBPopoverView.stop.label")))
                 }
-            }
         }
         .controlSize(.large)
         .font(.system(size: 12.5, weight: .semibold, design: .rounded))
@@ -474,7 +507,7 @@ struct TBPopoverView: View {
             }
         }
         .padding(4)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .tomatoGlass(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     @ViewBuilder
@@ -636,7 +669,7 @@ private struct IntervalsView: View {
                         .font(.system(size: 10, weight: .semibold, design: .rounded))
                         .fixedSize()
                 }
-                .buttonStyle(.glass)
+                .tomatoGlassButton()
                 .controlSize(.small)
                 .tint(TBPalette.focus)
                 .disabled(timer.phase != .idle)
@@ -661,7 +694,7 @@ private struct IntervalsView: View {
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .fixedSize()
             }
-            .buttonStyle(.glass)
+            .tomatoGlassButton()
             .controlSize(.small)
             .tint(TBPalette.rest)
             .disabled(timer.phase != .idle)
@@ -674,7 +707,7 @@ private struct IntervalsView: View {
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .fixedSize()
             }
-            .buttonStyle(.glass)
+            .tomatoGlassButton()
             .controlSize(.small)
             .tint(TBPalette.rest)
             .disabled(timer.phase != .idle)
