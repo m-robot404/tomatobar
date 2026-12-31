@@ -26,9 +26,9 @@ private extension View {
     func tomatoGlassButton(prominent: Bool = false) -> some View {
         if #available(macOS 26.0, *) {
             if prominent {
-                self.tomatoGlassButton(prominent: true)
+                self.buttonStyle(.glassProminent)
             } else {
-                self.tomatoGlassButton()
+                self.buttonStyle(.glass)
             }
         } else if prominent {
             self.buttonStyle(.borderedProminent)
