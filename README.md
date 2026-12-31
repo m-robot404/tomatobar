@@ -6,7 +6,7 @@ A native macOS menu-bar Pomodoro timer based on the modern TomatoBar app, with d
 
 - Configurable focus, short-break, and long-break intervals
 - Focus sets with a long break after the final interval
-- Liquid Glass popover with a live progress dial and session markers
+- Adaptive popover with a live progress dial and session markers (Liquid Glass on macOS 26+, native material styling on macOS 15–25)
 - Daily focus/rest totals with percentages
 - Monday-to-Sunday weekly chart with previous/next week navigation
 - Hover to preview a day; click to pin it
@@ -18,9 +18,9 @@ A native macOS menu-bar Pomodoro timer based on the modern TomatoBar app, with d
 
 ## Requirements
 
-- macOS 27 or later
+- macOS 15 or later
 - Apple silicon Mac
-- Xcode 27 for building from source
+- Xcode 26 or later (to compile the optional macOS 26 Liquid Glass styling)
 
 ## Build
 
