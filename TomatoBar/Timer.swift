@@ -35,6 +35,14 @@ final class TBTimer: NSObject, ObservableObject {
         }
     }
 
+    /// Whether a new focus interval starts automatically when a break ends.
+    /// This is stored as the inverse of the legacy `stopAfterBreak` preference
+    /// so existing installations retain their current behavior.
+    var automaticallyStartAfterBreak: Bool {
+        get { !stopAfterBreak }
+        set { stopAfterBreak = !newValue }
+    }
+
     @Published var showTimerInMenuBar: Bool {
         didSet {
             defaults.set(showTimerInMenuBar, forKey: TBPreferences.showTimerInMenuBar)
@@ -390,10 +398,10 @@ final class TBTimer: NSObject, ObservableObject {
         }
         stateMachine.addRoutes(event: .timerFired, transitions: [.work => .rest])
         stateMachine.addRoutes(event: .timerFired, transitions: [.rest => .idle]) { [weak self] _ in
-            (self?.stopAfterBreak ?? false) || (self?.isStandaloneRest ?? false)
+            !(self?.automaticallyStartAfterBreak ?? false) || (self?.isStandaloneRest ?? false)
         }
         stateMachine.addRoutes(event: .timerFired, transitions: [.rest => .work]) { [weak self] _ in
-            !(self?.stopAfterBreak ?? false) && !(self?.isStandaloneRest ?? false)
+            (self?.automaticallyStartAfterBreak ?? false) && !(self?.isStandaloneRest ?? false)
         }
         stateMachine.addRoutes(event: .skipRest, transitions: [.rest => .work]) { [weak self] _ in
             !(self?.isStandaloneRest ?? false)
@@ -456,6 +464,8 @@ final class TBTimer: NSObject, ObservableObject {
     }
 
     private func onWorkStart() {
+        promptForFocusTag()
+
         isPaused = false
         pausedPhase = nil
         isStandaloneRest = false
@@ -469,6 +479,46 @@ final class TBTimer: NSObject, ObservableObject {
         player.playWindup()
         player.startTicking()
         startTimer(seconds: max(workIntervalLength, 1) * 60)
+    }
+
+    /// Ask for a tag on every new focus interval. The editable combo box
+    /// supports existing tags, creating a new tag by typing, and no tag.
+    private func promptForFocusTag() {
+        let noTagTitle = NSLocalizedString("TBPopoverView.tag.none", comment: "No focus tag")
+        let alert = NSAlert()
+        alert.messageText = NSLocalizedString("TBTimer.tagPrompt.title", comment: "Focus tag prompt title")
+        alert.informativeText = NSLocalizedString("TBTimer.tagPrompt.message", comment: "Focus tag prompt instructions")
+        alert.alertStyle = .informational
+
+        let picker = NSComboBox(frame: NSRect(x: 0, y: 0, width: 260, height: 26))
+        picker.isEditable = true
+        picker.addItems(withObjectValues: [noTagTitle] + focusTags)
+        picker.stringValue = selectedFocusTag ?? noTagTitle
+        alert.accessoryView = picker
+        alert.addButton(withTitle: NSLocalizedString("TBTimer.tagPrompt.start", comment: "Start focus button"))
+
+        NSApp.activate(ignoringOtherApps: true)
+        let response = alert.runModal()
+        guard response == .alertFirstButtonReturn else {
+            selectedFocusTag = nil
+            return
+        }
+
+        let cleaned = picker.stringValue.components(separatedBy: .newlines).joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty, cleaned.caseInsensitiveCompare(noTagTitle) != .orderedSame else {
+            selectedFocusTag = nil
+            return
+        }
+
+        let tag = String(cleaned.prefix(32))
+        if let existingTag = focusTags.first(where: {
+            $0.localizedCaseInsensitiveCompare(tag) == .orderedSame
+        }) {
+            selectedFocusTag = existingTag
+        } else {
+            addFocusTag(tag)
+        }
     }
 
     private func onWorkFinish() {
