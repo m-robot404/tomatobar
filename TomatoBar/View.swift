@@ -889,9 +889,9 @@ private struct SettingsView: View {
             RowDivider()
 
             ToggleRow(
-                symbol: "moon.zzz.fill",
-                title: L("SettingsView.stopAfterBreak.label"),
-                isOn: $timer.stopAfterBreak
+                symbol: "play.circle.fill",
+                title: L("SettingsView.autoStartAfterBreak.label"),
+                isOn: $timer.automaticallyStartAfterBreak
             )
 
             RowDivider()
