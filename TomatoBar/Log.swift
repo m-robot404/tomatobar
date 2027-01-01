@@ -43,7 +43,6 @@ final class TBLogEventTag: TBLogEvent {
 
 private let logFileName = "TomatoBar.log"
 private let lineEnd = Data([0x0A])
-private let maximumLogSize: UInt64 = 5 * 1024 * 1024
 
 let logger = TBLogger()
 
@@ -71,17 +70,8 @@ final class TBLogger {
         fileURL = logURL
         let path = logURL.path
 
-        // Keep the event log from growing without bound. One rotated file is
-        // enough for the productivity analysis use case described in README.
-        if let attributes = try? fileManager.attributesOfItem(atPath: path),
-           let size = (attributes[.size] as? NSNumber)?.uint64Value,
-           size > maximumLogSize
-        {
-            let backupURL = logURL.appendingPathExtension("1")
-            try? fileManager.removeItem(at: backupURL)
-            try? fileManager.moveItem(at: logURL, to: backupURL)
-        }
-
+        // Reuse an existing log file without truncating it. New JSON events
+        // are appended after the last complete line on every app launch.
         if !fileManager.fileExists(atPath: path),
            !fileManager.createFile(atPath: path, contents: nil)
         {
