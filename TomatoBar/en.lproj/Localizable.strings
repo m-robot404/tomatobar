@@ -9,6 +9,7 @@
 "IntervalsView.workIntervalsInSet.help" = "Number of focus intervals before a long break";
 "SettingsView.shortcut.label" = "Shortcut";
 "SettingsView.stopAfterBreak.label" = "Stop after break";
+"SettingsView.autoStartAfterBreak.label" = "Automatically start focus after breaks";
 "SettingsView.showTimerInMenuBar.label" = "Show timer in menu bar";
 "SettingsView.launchAtLogin.label" = "Launch at login";
 "SoundsView.isWindupEnabled.label" = "Windup";
@@ -47,6 +48,9 @@
 "TBPopoverView.tag.none" = "No tag";
 "TBPopoverView.tag.manage" = "Manage tags…";
 "TBPopoverView.tag.select" = "Select focus tag";
+"TBTimer.tagPrompt.title" = "Choose a focus tag";
+"TBTimer.tagPrompt.message" = "Select an existing tag, enter a new one, or choose No tag.";
+"TBTimer.tagPrompt.start" = "Start focus";
 "SettingsView.focusTags.label" = "Focus tags";
 "SettingsView.focusTags.placeholder" = "New tag";
 "SettingsView.focusTags.add" = "Add focus tag";
