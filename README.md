@@ -71,7 +71,7 @@ The project retains the upstream **MIT License**, including the original copyrig
 
 ## Statistics and activity history
 
-TomatoBar records state transitions as JSON lines and uses the completed focus/rest intervals to calculate statistics. The log is stored inside the app's sandbox:
+TomatoBar records state transitions as JSON lines and uses the completed focus/rest intervals to calculate statistics. If the log already exists, TomatoBar reuses it and appends new events rather than truncating or rotating it. The log is stored inside the app's sandbox:
 
 ```text
 ~/Library/Containers/com.github.m-robot404.TomatoBar/Data/Library/Caches/TomatoBar.log
