@@ -9,6 +9,7 @@
 "IntervalsView.workIntervalsInSet.help" = "进行长休息前的专注轮数";
 "SettingsView.shortcut.label" = "快捷键";
 "SettingsView.stopAfterBreak.label" = "休息后停止";
+"SettingsView.autoStartAfterBreak.label" = "休息后自动开始专注";
 "SettingsView.showTimerInMenuBar.label" = "在菜单栏显示计时器";
 "SettingsView.launchAtLogin.label" = "登录时启动";
 "SoundsView.isWindupEnabled.label" = "发条声";
@@ -47,6 +48,9 @@
 "TBPopoverView.tag.none" = "无标签";
 "TBPopoverView.tag.manage" = "管理标签…";
 "TBPopoverView.tag.select" = "选择专注标签";
+"TBTimer.tagPrompt.title" = "选择专注标签";
+"TBTimer.tagPrompt.message" = "选择现有标签、输入新标签，或选择无标签。";
+"TBTimer.tagPrompt.start" = "开始专注";
 "SettingsView.focusTags.label" = "专注标签";
 "SettingsView.focusTags.placeholder" = "新标签";
 "SettingsView.focusTags.add" = "添加专注标签";
